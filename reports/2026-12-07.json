@@ -1,61 +1,72 @@
 {
-  "intro_zh": "下週日本7-11新品搶先看！大蒜控、甜點控都有得吃",
+  "intro_zh": "下週日本7-11新品搶先看！聖誕甜點、名店泡麵、蒜香飯糰通通有",
   "hashtag": "日本超商新品",
   "picks": [
     {
       "store": "セブン-イレブン",
       "category": "御飯糰",
       "name_ja": "にんにく推しサンドおむすびフライドチキン",
-      "name_zh": "大蒜控夾心飯糰・炸雞",
+      "name_zh": "蒜香控炸雞夾心飯糰",
       "price_yen": "321.84",
       "release_date": "2026-12-08",
       "regions": "全国",
       "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/042707/E42514C68491AC3B1A8B35F2D305FDCD.jpg",
-      "comment_zh": "炸雞直接夾進飯糰還加滿大蒜，罪惡感滿點但一定好吃！"
+      "comment_zh": "飯糰直接夾炸雞還加滿蒜香，一顆就超有飽足感！"
     },
     {
       "store": "セブン-イレブン",
-      "category": "泡麵",
-      "name_ja": "日清カップヌードル 明太シーフードビッグ",
-      "name_zh": "日清合味道 明太子海鮮 大碗",
-      "price_yen": "321.84",
+      "category": "御飯糰",
+      "name_ja": "味付海苔おにぎり 海老マヨネーズ",
+      "name_zh": "調味海苔飯糰 美乃滋鮮蝦",
+      "price_yen": "237.60",
       "release_date": "2026-12-08",
-      "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340073/64FB524660C1EEA584B96F8EDE9031BE.jpg",
-      "comment_zh": "經典海鮮杯麵加上明太子，鹹香升級，大碗超滿足"
-    },
-    {
-      "store": "セブン-イレブン",
-      "category": "泡麵",
-      "name_ja": "７プレミアム 中華蕎麦とみ田監修 豚まぜそば",
-      "name_zh": "7-Premium 中華蕎麥富田監修 豬肉拌麵",
-      "price_yen": "289.44",
-      "release_date": "2026-12-08",
-      "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340273/64522032E2F487B174C2C6A0B124D19D.jpg",
-      "comment_zh": "排隊名店富田監修，不用排隊就能在家吃到濃厚拌麵"
+      "regions": "関東",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/042699/8104EC9B71715E0ED2F4045D8A422BA3.jpg",
+      "comment_zh": "甜鹹調味海苔配蝦仁美乃滋，關東限定別錯過！"
     },
     {
       "store": "セブン-イレブン",
       "category": "包子/炸物",
       "name_ja": "コク濃！ビーフシチューコロッケ",
-      "name_zh": "濃郁！燉牛肉可樂餅",
+      "name_zh": "濃郁燉牛肉可樂餅",
       "price_yen": "180.36",
       "release_date": "2026-12-08",
       "regions": "全国",
       "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/150483/D1E94A4BA74A192F43E881551911EAC7.jpg",
-      "comment_zh": "冬天就是要咬一口熱呼呼的燉牛肉可樂餅，暖到心裡"
+      "comment_zh": "冬天就要來顆熱呼呼的燉牛肉可樂餅，暖胃又暖心～"
+    },
+    {
+      "store": "セブン-イレブン",
+      "category": "泡麵",
+      "name_ja": "７プレミアム 中華蕎麦とみ田監修 豚まぜそば",
+      "name_zh": "7-11自有品牌 中華蕎麥富田監修 豬肉拌麵",
+      "price_yen": "289.44",
+      "release_date": "2026-12-08",
+      "regions": "全国",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340273/64522032E2F487B174C2C6A0B124D19D.jpg",
+      "comment_zh": "排隊名店富田監修的拌麵，在家就能吃到名店味！"
+    },
+    {
+      "store": "セブン-イレブン",
+      "category": "泡麵",
+      "name_ja": "日清カップヌードル 明太シーフードビッグ",
+      "name_zh": "日清合味道 明太子海鮮杯麵（大碗）",
+      "price_yen": "321.84",
+      "release_date": "2026-12-08",
+      "regions": "全国",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340073/64FB524660C1EEA584B96F8EDE9031BE.jpg",
+      "comment_zh": "海鮮杯麵加明太子新口味，大碗份量吃好吃滿！"
     },
     {
       "store": "セブン-イレブン",
       "category": "甜點",
       "name_ja": "まぜまぜスイーツ クリスマス ピスタチオ＆ストロベリー",
-      "name_zh": "攪拌甜點 聖誕限定 開心果＆草莓",
+      "name_zh": "攪拌甜點 聖誕版 開心果＆草莓",
       "price_yen": "429.84",
       "release_date": "2026-12-09",
       "regions": "北海道、東北、関東、甲信越、北陸、東海、近畿、中国、四国、九州",
       "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/112550/EE9BBC2F0299E396AE50F94D2AA5B39B.jpg",
-      "comment_zh": "紅綠配色超有聖誕氣氛，開心果控一定要收！"
+      "comment_zh": "紅綠配色超有聖誕感，開心果控一定要收！"
     },
     {
       "store": "セブン-イレブン",
@@ -66,7 +77,7 @@
       "release_date": "2026-12-08",
       "regions": "全国",
       "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/450134/043539E91D618F8D0CCDF2EE405116DB.jpg",
-      "comment_zh": "泡麵豆皮做成冰淇淋？話題度爆表，好奇心先買再說"
+      "comment_zh": "咚兵衛的甜豆皮變冰淇淋？獵奇派必試的話題款！"
     },
     {
       "store": "セブン-イレブン",
@@ -77,18 +88,7 @@
       "release_date": "2026-12-08",
       "regions": "全国",
       "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/450201/D1CBC3485708F9B39284F5DD684D945B.jpg",
-      "comment_zh": "粉嫩愛心雪見大福，冬天限定的甜蜜感，拍照也好看"
-    },
-    {
-      "store": "セブン-イレブン",
-      "category": "其他限定",
-      "name_ja": "常陸秋そば粉使用たっぷり野菜のけんちんそば",
-      "name_zh": "使用常陸秋蕎麥粉 滿滿蔬菜建長蕎麥麵",
-      "price_yen": "669.60",
-      "release_date": "2026-12-09",
-      "regions": "茨城県",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/092113/65359625679B0A9B27CC03B7D6618A46.jpg",
-      "comment_zh": "只有茨城買得到的在地蕎麥麵，去茨城玩記得找！"
+      "comment_zh": "粉嫩莓果口味雪見大福，冬天窩被窩吃最幸福～"
     }
   ]
 }
