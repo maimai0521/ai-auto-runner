@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -83,7 +84,11 @@ def pick_products(pages: list[Page], week_start: datetime.date, week_end: dateti
         "--tools", "",  # 不需要任何工具，只讀資料、輸出結果
         "--no-session-persistence",
     ]
-    proc = subprocess.run(cmd, input=user, capture_output=True, text=True, timeout=900)
+    # 複製權杖時常會混入換行或空白，先清掉
+    env = dict(os.environ)
+    if env.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        env["CLAUDE_CODE_OAUTH_TOKEN"] = re.sub(r"\s+", "", env["CLAUDE_CODE_OAUTH_TOKEN"])
+    proc = subprocess.run(cmd, input=user, capture_output=True, text=True, timeout=900, env=env)
     if proc.returncode != 0:
         raise RuntimeError(f"Claude Code 執行失敗：{proc.stderr or proc.stdout}")
     out = json.loads(proc.stdout)

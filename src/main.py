@@ -81,9 +81,10 @@ def main() -> int:
     # 先確認 Threads 權杖可用，避免跑完 AI 才發現無法發文
     if os.environ.get("THREADS_ACCESS_TOKEN"):
         print(f"Threads 帳號：@{ThreadsClient().whoami()}")
-    elif not dry_run:
-        print("沒有設定 THREADS_ACCESS_TOKEN，無法發文。", file=sys.stderr)
-        return 1
+    else:
+        print("⚠️ 沒有設定 THREADS_ACCESS_TOKEN（GitHub Secret 名稱是否正確？）", file=sys.stderr)
+        if not dry_run:
+            return 1
 
     pages = scrape_all()
     if not pages:

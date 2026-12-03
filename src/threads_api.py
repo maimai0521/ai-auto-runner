@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 
 import requests
@@ -18,7 +19,7 @@ def text_length(s: str) -> int:
 
 class ThreadsClient:
     def __init__(self, token: str | None = None):
-        self.token = token or os.environ["THREADS_ACCESS_TOKEN"]
+        self.token = re.sub(r"\s+", "", token or os.environ["THREADS_ACCESS_TOKEN"])
 
     def whoami(self) -> str:
         """確認權杖有效，回傳 Threads 帳號名稱（不會發文）。"""
