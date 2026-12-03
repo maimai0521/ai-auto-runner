@@ -6,16 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "只產生草稿、不發文"
+        description: "只產生草稿與圖片、不發文"
         type: boolean
         default: true
-      use_images:
-        description: "主貼文附官網商品圖（輪播）"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
+
+env:
+  # 排程執行時讀取儲存庫變數（Settings → Variables），手動執行時用輸入值
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.DRY_RUN || 'false' }}
 
 jobs:
   run:
@@ -28,24 +28,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: 安裝套件與 Claude Code
+      - name: 安裝套件、瀏覽器、中日文字型、Claude Code
         run: |
           pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
           npm install -g @anthropic-ai/claude-code
-      - name: 爬官網 → AI 挑選 → 發文
+
+      - name: 爬官網 → AI 挑選 → 做圖
         env:
           # 使用 Claude 訂閱（Pro/Max），用 `claude setup-token` 產生
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-          # 排程執行時讀取儲存庫變數（Settings → Variables），手動執行時用輸入值
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.DRY_RUN || 'false' }}
-          USE_IMAGES: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.use_images) || vars.USE_IMAGES || 'false' }}
-        run: python src/main.py
-      - name: 保存草稿與紀錄
+        run: python src/main.py prepare
+
+      - name: 上傳圖片與紀錄
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/
-          git diff --cached --quiet || git commit -m "每週新品紀錄 $(date -u +%F)"
+          git add reports/ images/ 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "每週新品速報 $(date -u +%F)"
           git push
+
+      - name: 發文到 Threads
+        if: success() && env.DRY_RUN != 'true'
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python src/main.py post

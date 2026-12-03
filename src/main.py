@@ -1,10 +1,14 @@
-"""每週執行：爬官網 → AI 挑 8 個新品 → 檢查 → 發到 Threads。
+"""每週執行，分成兩個階段：
+
+  python src/main.py prepare   爬官網 → AI 每家挑 8 個 → 檢查 → 做圖 → 存到 images/ 與 reports/
+  python src/main.py post      用已上傳到 GitHub 的圖片，在 Threads 發一則輪播貼文
+
+（中間由 GitHub Actions 把圖片推上公開儲存庫，Threads 才讀得到圖片網址）
 
 環境變數：
   CLAUDE_CODE_OAUTH_TOKEN  Claude 訂閱權杖（`claude setup-token` 產生）
-  THREADS_ACCESS_TOKEN   Threads 長效存取權杖
-  DRY_RUN=true           只產生草稿、不發文（預設 false）
-  USE_IMAGES=true        主貼文附上官網商品圖（輪播），預設 false
+  THREADS_ACCESS_TOKEN     Threads 長效存取權杖
+  GITHUB_REPOSITORY        例如 maimai0521/ai-auto-runner（GitHub Actions 會自動提供）
 """
 
 from __future__ import annotations
@@ -14,16 +18,21 @@ import json
 import os
 import pathlib
 import sys
+import time
+
+import requests
 
 from pick import Selection, pick_products, validate
+from render import THEMES, render_images
 from scrape import scrape_all
 from threads_api import MAX_CHARS, ThreadsClient, text_length
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
-NUM = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣"]
-STORE_SHORT = {"セブン-イレブン": "7-11", "ファミリーマート": "全家", "ローソン": "LAWSON"}
+IMAGES = ROOT / "images"
 JST = datetime.timezone(datetime.timedelta(hours=9))
+STORE_ORDER = ["セブン-イレブン", "ファミリーマート", "ローソン"]
+STORE_LINE = {"セブン-イレブン": "🟢 7-11", "ファミリーマート": "🔵 全家", "ローソン": "🔴 LAWSON"}
 
 
 def target_week(today: datetime.date) -> tuple[datetime.date, datetime.date]:
@@ -32,59 +41,36 @@ def target_week(today: datetime.date) -> tuple[datetime.date, datetime.date]:
     return start, start + datetime.timedelta(days=7)
 
 
-def _date_zh(iso: str) -> str:
-    try:
-        d = datetime.date.fromisoformat(iso)
-    except ValueError:
-        return iso
-    return f"{d.month}/{d.day}（週{'一二三四五六日'[d.weekday()]}）"
+def ordered_groups(sel: Selection) -> dict:
+    groups = sel.by_store()
+    return {s: groups[s] for s in STORE_ORDER if s in groups}
 
 
-def _clip(s: str, n: int) -> str:
-    return s if len(s) <= n else s[: n - 1] + "…"
+def build_post_text(sel: Selection, start: datetime.date, end: datetime.date) -> str:
+    groups = ordered_groups(sel)
+    head = (
+        f"🇯🇵 日本超商 下週新品速報（{start:%m/%d}〜{end - datetime.timedelta(days=1):%m/%d}）\n\n"
+        f"{sel.intro_zh}\n\n"
+    )
+    tail = f"\n\n👉 往左滑看{'各家' if len(groups) > 1 else ''}精選新品圖\n#{sel.hashtag}"
+    for n in (3, 2, 1):
+        lines = [f"{STORE_LINE[s]}：{'、'.join(p.name_zh for p in ps[:n])}…" for s, ps in groups.items()]
+        text = head + "\n".join(lines) + tail
+        if text_length(text) <= MAX_CHARS:
+            return text
+    return (head + tail)[:MAX_CHARS]
 
 
-def build_posts(sel: Selection, start: datetime.date, end: datetime.date) -> list[str]:
-    """第 1 則是總覽，接著每個商品一則回覆，最後一則註明資料來源。"""
-    head = f"🇯🇵 日本三大超商 下週新品精選 8 選（{start:%m/%d}〜{end - datetime.timedelta(days=1):%m/%d}）\n\n{sel.intro_zh}\n\n"
-    tail = f"\n\n👇 詳細介紹在下方串文\n#{sel.hashtag}"
-    lines = [f"{NUM[i]}【{STORE_SHORT[p.store]}】{p.name_zh}" for i, p in enumerate(sel.picks)]
-    main = head + "\n".join(lines) + tail
-    limit = 40
-    while text_length(main) > MAX_CHARS and limit > 10:
-        limit -= 4
-        main = head + "\n".join(_clip(l, limit) for l in lines) + tail
-
-    posts = [main]
-    for i, p in enumerate(sel.picks):
-        posts.append(
-            f"{NUM[i]} {p.store}｜{p.category}\n"
-            f"{p.name_zh}\n（{p.name_ja}）\n\n"
-            f"💴 {p.price_yen} 日圓（含稅）\n"
-            f"📅 {_date_zh(p.release_date)} 起陸續開賣\n"
-            f"📍 {_clip(p.regions, 80)}\n\n"
-            f"{p.comment_zh}"
-        )
-    posts.append("※ 資料來源：各超商官網。實際販售依地區與店舖而異，可能提早售完，請以店舖為準。")
-    for t in posts:
-        assert text_length(t) <= MAX_CHARS, t
-    return posts
-
-
-def main() -> int:
+def prepare() -> int:
     today = datetime.datetime.now(JST).date()
     start, end = target_week(today)
-    dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
-    use_images = os.environ.get("USE_IMAGES", "false").lower() == "true"
-    print(f"目標週：{start} 〜 {end}（DRY_RUN={dry_run}, USE_IMAGES={use_images}）")
+    print(f"目標週：{start} 〜 {end}")
 
     # 先確認 Threads 權杖可用，避免跑完 AI 才發現無法發文
     if os.environ.get("THREADS_ACCESS_TOKEN"):
         print(f"Threads 帳號：@{ThreadsClient().whoami()}")
     else:
         print("⚠️ 沒有設定 THREADS_ACCESS_TOKEN（GitHub Secret 名稱是否正確？）", file=sys.stderr)
-        if not dry_run:
-            return 1
 
     pages = scrape_all()
     if not pages:
@@ -93,39 +79,59 @@ def main() -> int:
 
     sel = pick_products(pages, start, end)
     problems = validate(sel, pages, start, end)
-    posts = build_posts(sel, start, end) if len(sel.picks) == 8 else []
 
     REPORTS.mkdir(exist_ok=True)
-    stem = REPORTS / f"{start.isoformat()}"
-    stem.with_suffix(".json").write_text(
-        json.dumps(sel.model_dump(), ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    stem = REPORTS / start.isoformat()
+    stem.with_suffix(".json").write_text(json.dumps(sel.model_dump(), ensure_ascii=False, indent=2), encoding="utf-8")
+    text = build_post_text(sel, start, end) if sel.picks else ""
     stem.with_suffix(".md").write_text(
-        "\n\n---\n\n".join(posts) + ("\n\n## 檢查問題\n- " + "\n- ".join(problems) if problems else ""),
-        encoding="utf-8",
+        text + ("\n\n## 檢查問題\n- " + "\n- ".join(problems) if problems else ""), encoding="utf-8"
     )
-    print("\n\n----- 貼文草稿 -----\n\n" + "\n\n-----\n\n".join(posts))
+    print("\n----- 貼文草稿 -----\n" + text)
 
     if problems:
-        print("\n檢查未通過，不發文：\n- " + "\n- ".join(problems), file=sys.stderr)
+        print("\n檢查未通過，不做圖也不發文：\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1
-    if dry_run:
-        print("\nDRY_RUN：只產生草稿，未發文。")
-        return 0
+
+    render_images(ordered_groups(sel), IMAGES / start.isoformat())
+    return 0
+
+
+def _wait_public(url: str, timeout: int = 180) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        r = requests.head(url, timeout=30, allow_redirects=True)
+        if r.status_code == 200:
+            return
+        time.sleep(10)
+    raise RuntimeError(f"圖片網址無法公開讀取（儲存庫是否已設為 Public？）：{url}")
+
+
+def post() -> int:
+    today = datetime.datetime.now(JST).date()
+    start, end = target_week(today)
+    sel = Selection.model_validate_json((REPORTS / f"{start.isoformat()}.json").read_text(encoding="utf-8"))
+    groups = ordered_groups(sel)
+    repo = os.environ.get("GITHUB_REPOSITORY", "maimai0521/ai-auto-runner")
+    urls = [
+        f"https://raw.githubusercontent.com/{repo}/main/images/{start.isoformat()}/{THEMES[s]['key']}.jpg"
+        for s in groups
+    ]
+    for u in urls:
+        _wait_public(u)
 
     client = ThreadsClient()
-    images = [p.image_url for p in sel.picks if p.image_url]
-    if use_images and len(images) >= 2:
-        parent = client.post_carousel(posts[0], images)
-    else:
-        parent = client.post_text(posts[0])
-    print(f"已發佈主貼文 {parent}")
-    prev = parent
-    for t in posts[1:]:
-        prev = client.post_text(t, reply_to=prev)
-    print(f"已發佈 {len(posts) - 1} 則串文回覆。")
+    text = build_post_text(sel, start, end)
+    parent = client.post_carousel(text, urls) if len(urls) >= 2 else client.post_image(text, urls[0])
+    print(f"已發佈主貼文 {parent}（{len(urls)} 張圖）")
+    client.post_text(
+        "※ 資料來源：各超商日本官方網站。價格為含稅價格，實際販售商品、價格及上市時間可能因地區與店舖而異。",
+        reply_to=parent,
+    )
+    print("已發佈資料來源回覆。")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    step = sys.argv[1] if len(sys.argv) > 1 else "prepare"
+    sys.exit({"prepare": prepare, "post": post}[step]())

@@ -62,7 +62,13 @@ class ThreadsClient:
             params["reply_to_id"] = reply_to
         return self._publish(self._post("me/threads", **params)["id"])
 
+    def post_image(self, text: str, image_url: str) -> str:
+        assert text_length(text) <= MAX_CHARS
+        container = self._post("me/threads", media_type="IMAGE", image_url=image_url, text=text)
+        return self._publish(container["id"])
+
     def post_carousel(self, text: str, image_urls: list[str]) -> str:
+        assert text_length(text) <= MAX_CHARS
         assert 2 <= len(image_urls) <= 20
         children = [
             self._post("me/threads", media_type="IMAGE", image_url=u, is_carousel_item="true")["id"]

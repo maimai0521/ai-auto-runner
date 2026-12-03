@@ -1,0 +1,161 @@
+"""把每家超商挑出的商品排成「下週新品速報」圖片（HTML 排版 → Chromium 截圖）。"""
+
+from __future__ import annotations
+
+import datetime
+import html
+import os
+import pathlib
+
+from pick import Pick
+
+WEEKDAY = "一二三四五六日"
+
+# 只用店名文字與代表色，不使用各超商的商標圖案
+THEMES = {
+    "セブン-イレブン": {
+        "key": "seven", "title": "日本 7-ELEVEN", "short": "7-11", "source": "日本 7-ELEVEN 官方網站",
+        "main": "#0B7A3E", "accent": "#E4002B", "sub": "#F37021",
+        "bg": "linear-gradient(160deg,#FFF6EC 0%,#FFFFFF 45%,#EAF6EE 100%)",
+        "stripes": "linear-gradient(90deg,#F37021 0 33%,#0B7A3E 33% 66%,#E4002B 66% 100%)",
+    },
+    "ファミリーマート": {
+        "key": "famima", "title": "日本 FamilyMart", "short": "全家", "source": "日本 FamilyMart 官方網站",
+        "main": "#0067B1", "accent": "#00953A", "sub": "#00953A",
+        "bg": "linear-gradient(160deg,#EAF4FF 0%,#FFFFFF 45%,#E9F7EE 100%)",
+        "stripes": "linear-gradient(90deg,#00953A 0 50%,#0067B1 50% 100%)",
+    },
+    "ローソン": {
+        "key": "lawson", "title": "日本 LAWSON", "short": "LAWSON", "source": "日本 LAWSON 官方網站",
+        "main": "#0B5FB0", "accent": "#C8215D", "sub": "#3AA0E0",
+        "bg": "linear-gradient(160deg,#EAF5FF 0%,#FFFFFF 45%,#FFF0F5 100%)",
+        "stripes": "linear-gradient(90deg,#3AA0E0 0 50%,#0B5FB0 50% 100%)",
+    },
+}
+
+BRAND = os.environ.get("BRAND_NAME", "隣旅｜日本超商新品週報")
+
+
+def price_label(price: str) -> str:
+    try:
+        return f"¥{int(float(price) + 0.5):,}"
+    except ValueError:
+        return f"¥{price}"
+
+
+def date_label(iso: str) -> str:
+    d = datetime.date.fromisoformat(iso)
+    return f"{d.month}/{d.day}"
+
+
+def _card(p: Pick, theme: dict) -> str:
+    e = html.escape
+    img = (
+        f'<img src="{e(p.image_url)}" referrerpolicy="no-referrer">'
+        if p.image_url else '<div class="noimg">NO IMAGE</div>'
+    )
+    return f"""
+    <div class="card">
+      <div class="tag">{e(p.tag_zh)}</div>
+      <div class="photo">{img}</div>
+      <div class="ja">{e(p.name_ja)}</div>
+      <div class="zh">{e(p.name_zh)}</div>
+      <div class="desc">{e(p.desc_zh)}</div>
+      <div class="bottom">
+        <div class="price">{price_label(p.price_yen)}<small>(含稅)</small></div>
+        <div class="meta">{date_label(p.release_date)} 起販售｜{e(p.region_zh)}</div>
+      </div>
+    </div>"""
+
+
+def build_html(store: str, picks: list[Pick]) -> str:
+    t = THEMES[store]
+    first = min(datetime.date.fromisoformat(p.release_date) for p in picks)
+    cards = "".join(_card(p, t) for p in picks)
+    cols = 4
+    return f"""<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{width:1200px;font-family:"Noto Sans TC","Noto Sans CJK TC","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+  background:{t['bg']};color:#222}}
+.stripes{{height:14px;background:{t['stripes']}}}
+header{{position:relative;padding:34px 48px 26px;display:flex;align-items:center;gap:28px}}
+.store{{flex:none;width:150px;height:150px;border-radius:28px;background:#fff;border:6px solid {t['main']};
+  display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.12)}}
+.store b{{font-size:{38 if len(t['short']) <= 4 else 30}px;font-weight:900;color:{t['main']};letter-spacing:1px}}
+.store span{{margin-top:6px;font-size:18px;font-weight:700;color:{t['accent']}}}
+.titles h2{{font-size:40px;font-weight:900;color:{t['main']}}}
+.titles h1{{font-size:78px;font-weight:900;line-height:1.05;color:{t['accent']};
+  text-shadow:3px 3px 0 #fff,5px 5px 0 rgba(0,0,0,.08)}}
+.ribbon{{display:inline-block;margin-top:14px;padding:8px 28px;border-radius:40px;background:{t['main']};
+  color:#fff;font-size:30px;font-weight:900}}
+.ribbon em{{font-style:normal;color:#FFE45C}}
+.badge{{position:absolute;right:44px;top:44px;width:200px;height:200px;border-radius:50%;
+  background:{t['accent']};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transform:rotate(-8deg);box-shadow:0 8px 20px rgba(0,0,0,.18);border:6px solid #fff}}
+.badge div{{font-size:24px;font-weight:900}}
+.badge strong{{font-size:46px;font-weight:900;line-height:1.1}}
+.badge strong i{{font-style:normal;font-size:64px;color:#FFE45C}}
+.grid{{display:grid;grid-template-columns:repeat({cols},1fr);gap:18px;padding:6px 32px 28px}}
+.card{{position:relative;background:#fff;border-radius:22px;padding:14px 14px 16px;
+  box-shadow:0 4px 14px rgba(0,0,0,.09);display:flex;flex-direction:column}}
+.tag{{position:absolute;top:-6px;left:-6px;z-index:2;background:{t['accent']};color:#fff;font-weight:900;
+  font-size:19px;padding:6px 14px;border-radius:18px 18px 18px 4px;transform:rotate(-6deg);
+  box-shadow:0 3px 8px rgba(0,0,0,.2)}}
+.card:nth-child(even) .tag{{background:{t['main']}}}
+.photo{{height:220px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}}
+.photo img{{max-width:100%;max-height:100%;object-fit:contain}}
+.noimg{{color:#bbb;font-weight:700}}
+.ja{{margin-top:12px;font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:15px;font-weight:700;color:{t['accent']};
+  line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.zh{{margin-top:6px;font-size:23px;font-weight:900;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}}
+.desc{{margin-top:6px;font-size:16px;color:#555;line-height:1.45;flex:1;display:-webkit-box;-webkit-line-clamp:3;
+  -webkit-box-orient:vertical;overflow:hidden}}
+.bottom{{margin-top:10px;text-align:center}}
+.price{{display:inline-block;background:{t['accent']};color:#fff;font-size:30px;font-weight:900;
+  padding:2px 22px 4px;border-radius:30px}}
+.price small{{font-size:16px;margin-left:4px}}
+.meta{{margin-top:8px;font-size:16px;color:#444;font-weight:500}}
+footer{{background:{t['main']};color:#fff;padding:20px 40px;display:flex;align-items:center;justify-content:space-between}}
+footer .brand{{font-size:30px;font-weight:900}}
+footer .note{{font-size:16px;text-align:right;line-height:1.6;opacity:.95}}
+</style></head><body>
+<div class="stripes"></div>
+<header>
+  <div class="store"><b>{html.escape(t['short'])}</b><span>CONVENIENCE</span></div>
+  <div class="titles">
+    <h2>{html.escape(t['title'])}</h2>
+    <h1>下週新品速報</h1>
+    <div class="ribbon">📅 {first.month}月{first.day}日(週{WEEKDAY[first.weekday()]}) 起 <em>陸續上市</em></div>
+  </div>
+  <div class="badge"><div>必吃話題新品</div><strong>精選<i>{len(picks)}</i>款</strong></div>
+</header>
+<main class="grid">{cards}</main>
+<footer>
+  <div class="brand">📍 {html.escape(BRAND)}</div>
+  <div class="note">資料來源：{html.escape(t['source'])}<br>※價格為含稅價格。※實際販售商品、價格及上市時間可能因地區而異。</div>
+</footer>
+</body></html>"""
+
+
+def render_images(groups: dict[str, list[Pick]], out_dir: pathlib.Path) -> dict[str, pathlib.Path]:
+    """每家超商輸出一張 JPEG，回傳 {超商: 檔案路徑}。"""
+    from playwright.sync_api import sync_playwright
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    results: dict[str, pathlib.Path] = {}
+    launch = {"executable_path": os.environ["CHROMIUM_PATH"]} if os.environ.get("CHROMIUM_PATH") else {}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(**launch)
+        page = browser.new_page(viewport={"width": 1200, "height": 800}, device_scale_factor=1)
+        for store, picks in groups.items():
+            page.set_content(build_html(store, picks), wait_until="networkidle", timeout=60000)
+            page.evaluate("document.fonts.ready")
+            path = out_dir / f"{THEMES[store]['key']}.jpg"
+            page.screenshot(path=str(path), full_page=True, type="jpeg", quality=90)
+            results[store] = path
+            print(f"[render] {store} → {path}")
+        browser.close()
+    return results

@@ -1,12 +1,14 @@
-# ai-auto-runner：日本超商下週新品 → Threads 自動發文
+# ai-auto-runner：日本超商下週新品速報 → Threads 自動發文
 
 每週日晚上自動執行：
 
 1. **爬取官網**：7-Eleven（關東）、FamilyMart、Lawson 的「下週新商品」頁面
-2. **AI 挑選**：Claude 從中選出 8 個限定感強的商品，**甜點／包子或炸物／泡麵／御飯糰** 每類至少 1 個
+2. **AI 挑選**：Claude 每家各挑 8 個限定感強的商品，**甜點／包子或炸物／泡麵／御飯糰** 都要有
 3. **自動檢查**：商品名稱與價格必須真的出現在官網資料中、發售日必須在下週，否則不發文
-4. **發到 Threads**：1 則總覽主貼文 + 8 則商品介紹串文 + 1 則資料來源說明
-5. **保存紀錄**：每週的挑選結果與貼文草稿存在 `reports/`
+4. **自動做圖**：每家一張「下週新品速報」圖（`images/日期/`）
+5. **發到 Threads**：一則輪播貼文（每家一張圖）+ 一則資料來源回覆
+
+> ⚠️ 這個儲存庫必須是 **Public**，Threads 才讀得到圖片網址。金鑰都存在 Secrets，不會公開。
 
 ## 檔案
 
@@ -16,6 +18,7 @@
 | `src/scrape.py` | 爬三家官網 |
 | `src/pick.py` | 透過 Claude Code 挑選 + 防止編造的檢查 |
 | `src/threads_api.py` | Threads 發文 |
+| `src/render.py` | 做「下週新品速報」圖片（版面、配色都在這裡） |
 | `src/main.py` | 串起整個流程、組合貼文 |
 | `.github/workflows/weekly-threads.yml` | 每週日 19:47（日本時間）自動執行 |
 | `.github/workflows/refresh-threads-token.yml` | 每月自動延長 Threads 權杖 |
@@ -62,7 +65,7 @@ Actions → 「每週超商新品 → Threads」→ Run workflow，保持勾選 
 | 變數 | 說明 |
 |---|---|
 | `DRY_RUN=true` | 排程也只產生草稿、不發文（想每週先人工確認時使用） |
-| `USE_IMAGES=true` | 主貼文改成官網商品圖輪播。⚠️ 商品圖片的著作權屬於各超商，請自行判斷是否使用 |
+| `BRAND_NAME` | 圖片底部的名稱，預設「隣旅｜日本超商新品週報」 |
 
 ## 注意事項
 

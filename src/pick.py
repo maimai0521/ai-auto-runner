@@ -1,4 +1,4 @@
-"""請 Claude（透過 Claude Code）從爬下來的新品資料中挑出 8 個商品，並檢查內容是否真的出自官網。"""
+"""請 Claude（透過 Claude Code）從爬下來的新品資料中，每家超商各挑 8 個商品，並檢查內容是否真的出自官網。"""
 
 from __future__ import annotations
 
@@ -23,22 +23,34 @@ Store = Literal["セブン-イレブン", "ファミリーマート", "ローソ
 REQUIRED_CATEGORIES = {"甜點", "包子/炸物", "泡麵", "御飯糰"}
 
 
+PER_STORE = 8
+MIN_PER_STORE = 4
+
+
 class Pick(BaseModel):
     store: Store
     category: Category
-    name_ja: str
-    name_zh: str
-    price_yen: str
+    tag_zh: str = Field(description="圖片左上角的短標語，2〜6 字，例如「人氣可愛系」「濃郁鹹香」「名店監修」")
+    name_ja: str = Field(description="商品名稱，完全照抄官網原文")
+    name_zh: str = Field(description="繁體中文商品名，15 字以內")
+    desc_zh: str = Field(description="繁體中文短描述，28 字以內，像朋友推薦")
+    price_yen: str = Field(description="含稅價格，照抄官網數字，例如 321.84 或 400")
     release_date: str = Field(description="發售日，格式 YYYY-MM-DD，例如 2026-12-08")
-    regions: str
-    image_url: str
-    comment_zh: str
+    regions: str = Field(description="販售地區，照抄官網原文")
+    region_zh: str = Field(description="販售地區簡稱：全國販售寫「全國」，否則例如「關東限定」「北海道限定」「部分地區」")
+    image_url: str = Field(description="商品前面緊鄰的 [IMG:...] 網址，沒有就留空字串")
 
 
 class Selection(BaseModel):
-    intro_zh: str
-    hashtag: str
-    picks: list[Pick]
+    intro_zh: str = Field(description="貼文開場白，40 字以內")
+    hashtag: str = Field(description="一個 Threads 主題標籤，不含 #")
+    picks: list[Pick] = Field(description="依超商分組排列，每家有下週資料的超商各 8 個")
+
+    def by_store(self) -> dict[str, list[Pick]]:
+        groups: dict[str, list[Pick]] = {}
+        for p in self.picks:
+            groups.setdefault(p.store, []).append(p)
+        return groups
 
 
 def parse_date(s: str, year_hint: int) -> datetime.date | None:
@@ -107,8 +119,12 @@ def validate(sel: Selection, pages: list[Page], week_start: datetime.date, week_
         by_store[p.store] = by_store.get(p.store, "") + _norm(p.text)
         images |= p.image_urls
 
-    if len(sel.picks) != 8:
-        problems.append(f"挑了 {len(sel.picks)} 個，不是 8 個")
+    groups = sel.by_store()
+    if not groups:
+        problems.append("一個商品都沒有挑")
+    for store, items in groups.items():
+        if not (MIN_PER_STORE <= len(items) <= PER_STORE):
+            problems.append(f"{store} 挑了 {len(items)} 個（應為 {MIN_PER_STORE}〜{PER_STORE} 個）")
     missing = REQUIRED_CATEGORIES - {p.category for p in sel.picks}
     if missing:
         problems.append(f"缺少類別：{'、'.join(sorted(missing))}")
@@ -125,7 +141,24 @@ def validate(sel: Selection, pages: list[Page], week_start: datetime.date, week_
             problems.append(f"#{i} 發售日 {d} 不在目標週內")
         else:
             p.release_date = d.isoformat()
-        if p.image_url and p.image_url not in images:
-            print(f"[validate] #{i} 圖片網址不是來自官網，已清除（不影響發文）")
+        found = find_image(p, pages)
+        if found:
+            p.image_url = found
+        elif p.image_url and p.image_url not in images:
+            print(f"[validate] #{i} 找不到「{p.name_ja}」的官網圖片，改用空白（不影響發文）")
             p.image_url = ""
     return problems
+
+
+def find_image(p: Pick, pages: list[Page]) -> str:
+    """在官網文字中找到商品名稱，取它前面最近的 [IMG:...] 作為商品圖。"""
+    target = _norm(p.name_ja)
+    for page in pages:
+        if page.store != p.store:
+            continue
+        # 逐段比對（以圖片標記切段，每段 = 一張圖 + 後面的商品文字）
+        for seg in page.text.split("[IMG:")[1:]:
+            url, _, rest = seg.partition("]")
+            if target and target in _norm(rest[:300]):
+                return url.strip()
+    return ""
