@@ -40,6 +40,7 @@ jobs:
           # 使用 Claude 訂閱（Pro/Max），用 `claude setup-token` 產生
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          BRAND_NAME: ${{ vars.BRAND_NAME || '隣旅｜日本超商新品週報' }}
         run: python src/main.py prepare
 
       - name: 上傳圖片與紀錄
