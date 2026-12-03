@@ -1,94 +1,110 @@
 {
-  "intro_zh": "下週日本7-11新品搶先看！聖誕甜點、名店泡麵、蒜香飯糰通通有",
+  "intro_zh": "下週日本7-11新品搶先看！大蒜控、甜點控跟吉伊卡哇粉都有得買🛒",
   "hashtag": "日本超商新品",
   "picks": [
     {
       "store": "セブン-イレブン",
       "category": "御飯糰",
+      "tag_zh": "大蒜控必吃",
       "name_ja": "にんにく推しサンドおむすびフライドチキン",
-      "name_zh": "蒜香控炸雞夾心飯糰",
+      "name_zh": "大蒜炸雞夾心飯糰",
+      "desc_zh": "蒜香炸雞直接夾進飯糰，份量感十足超邪惡",
       "price_yen": "321.84",
       "release_date": "2026-12-08",
       "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/042707/E42514C68491AC3B1A8B35F2D305FDCD.jpg",
-      "comment_zh": "飯糰直接夾炸雞還加滿蒜香，一顆就超有飽足感！"
-    },
-    {
-      "store": "セブン-イレブン",
-      "category": "御飯糰",
-      "name_ja": "味付海苔おにぎり 海老マヨネーズ",
-      "name_zh": "調味海苔飯糰 美乃滋鮮蝦",
-      "price_yen": "237.60",
-      "release_date": "2026-12-08",
-      "regions": "関東",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/042699/8104EC9B71715E0ED2F4045D8A422BA3.jpg",
-      "comment_zh": "甜鹹調味海苔配蝦仁美乃滋，關東限定別錯過！"
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/042707/E42514C68491AC3B1A8B35F2D305FDCD.jpg"
     },
     {
       "store": "セブン-イレブン",
       "category": "包子/炸物",
+      "tag_zh": "冬季暖心",
       "name_ja": "コク濃！ビーフシチューコロッケ",
       "name_zh": "濃郁燉牛肉可樂餅",
+      "desc_zh": "酥脆外皮包著濃厚燉牛肉，冬天邊走邊吃剛好",
       "price_yen": "180.36",
       "release_date": "2026-12-08",
       "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/150483/D1E94A4BA74A192F43E881551911EAC7.jpg",
-      "comment_zh": "冬天就要來顆熱呼呼的燉牛肉可樂餅，暖胃又暖心～"
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/150483/D1E94A4BA74A192F43E881551911EAC7.jpg"
     },
     {
       "store": "セブン-イレブン",
       "category": "泡麵",
+      "tag_zh": "名店監修",
       "name_ja": "７プレミアム 中華蕎麦とみ田監修 豚まぜそば",
-      "name_zh": "7-11自有品牌 中華蕎麥富田監修 豬肉拌麵",
+      "name_zh": "富田監修豬肉拌麵",
+      "desc_zh": "沾麵名店富田監修，濃厚拌麵在家也吃得到",
       "price_yen": "289.44",
       "release_date": "2026-12-08",
       "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340273/64522032E2F487B174C2C6A0B124D19D.jpg",
-      "comment_zh": "排隊名店富田監修的拌麵，在家就能吃到名店味！"
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340273/64522032E2F487B174C2C6A0B124D19D.jpg"
     },
     {
       "store": "セブン-イレブン",
       "category": "泡麵",
+      "tag_zh": "新口味",
       "name_ja": "日清カップヌードル 明太シーフードビッグ",
-      "name_zh": "日清合味道 明太子海鮮杯麵（大碗）",
+      "name_zh": "合味道明太子海鮮大碗",
+      "desc_zh": "經典海鮮杯麵加入明太子，鹹香微辣更涮嘴",
       "price_yen": "321.84",
       "release_date": "2026-12-08",
       "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340073/64FB524660C1EEA584B96F8EDE9031BE.jpg",
-      "comment_zh": "海鮮杯麵加明太子新口味，大碗份量吃好吃滿！"
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/340073/64FB524660C1EEA584B96F8EDE9031BE.jpg"
     },
     {
       "store": "セブン-イレブン",
       "category": "甜點",
+      "tag_zh": "聖誕限定",
       "name_ja": "まぜまぜスイーツ クリスマス ピスタチオ＆ストロベリー",
-      "name_zh": "攪拌甜點 聖誕版 開心果＆草莓",
+      "name_zh": "聖誕開心果草莓杯",
+      "desc_zh": "開心果配草莓的聖誕配色，攪一攪再吃超療癒",
       "price_yen": "429.84",
       "release_date": "2026-12-09",
       "regions": "北海道、東北、関東、甲信越、北陸、東海、近畿、中国、四国、九州",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/112550/EE9BBC2F0299E396AE50F94D2AA5B39B.jpg",
-      "comment_zh": "紅綠配色超有聖誕感，開心果控一定要收！"
+      "region_zh": "沖繩以外",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/112550/EE9BBC2F0299E396AE50F94D2AA5B39B.jpg"
     },
     {
       "store": "セブン-イレブン",
       "category": "甜點",
+      "tag_zh": "獵奇聯名",
       "name_ja": "日清のどん兵衛 おあげ風アイス",
-      "name_zh": "日清咚兵衛 豆皮風味冰淇淋",
+      "name_zh": "咚兵衛豆皮風味冰",
+      "desc_zh": "把咚兵衛的甜豆皮做成冰淇淋，好奇必試",
       "price_yen": "246.24",
       "release_date": "2026-12-08",
       "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/450134/043539E91D618F8D0CCDF2EE405116DB.jpg",
-      "comment_zh": "咚兵衛的甜豆皮變冰淇淋？獵奇派必試的話題款！"
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/450134/043539E91D618F8D0CCDF2EE405116DB.jpg"
     },
     {
       "store": "セブン-イレブン",
       "category": "甜點",
+      "tag_zh": "愛心造型",
       "name_ja": "ロッテ 雪見だいふく ハートのラブベリー",
-      "name_zh": "樂天 雪見大福 愛心莓果",
+      "name_zh": "雪見大福愛心莓果",
+      "desc_zh": "愛心造型雪見大福，莓果酸甜少女心爆發",
       "price_yen": "226.80",
       "release_date": "2026-12-08",
       "regions": "全国",
-      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/450201/D1CBC3485708F9B39284F5DD684D945B.jpg",
-      "comment_zh": "粉嫩莓果口味雪見大福，冬天窩被窩吃最幸福～"
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/450201/D1CBC3485708F9B39284F5DD684D945B.jpg"
+    },
+    {
+      "store": "セブン-イレブン",
+      "category": "其他限定",
+      "tag_zh": "人氣可愛系",
+      "name_ja": "ちいかわ つりグミ",
+      "name_zh": "吉伊卡哇釣魚軟糖",
+      "desc_zh": "吉伊卡哇釣魚軟糖，便宜又可愛很適合當伴手禮",
+      "price_yen": "86.40",
+      "release_date": "2026-12-08",
+      "regions": "全国",
+      "region_zh": "全國",
+      "image_url": "https://img-afd.7api-01.dp1.sej.co.jp/item-image/741699/5AD5B9437CCE4986208B87452E8A8169.jpg"
     }
   ]
 }
