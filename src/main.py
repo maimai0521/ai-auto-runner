@@ -78,6 +78,13 @@ def main() -> int:
     use_images = os.environ.get("USE_IMAGES", "false").lower() == "true"
     print(f"目標週：{start} 〜 {end}（DRY_RUN={dry_run}, USE_IMAGES={use_images}）")
 
+    # 先確認 Threads 權杖可用，避免跑完 AI 才發現無法發文
+    if os.environ.get("THREADS_ACCESS_TOKEN"):
+        print(f"Threads 帳號：@{ThreadsClient().whoami()}")
+    elif not dry_run:
+        print("沒有設定 THREADS_ACCESS_TOKEN，無法發文。", file=sys.stderr)
+        return 1
+
     pages = scrape_all()
     if not pages:
         print("三家官網都抓不到資料，停止。", file=sys.stderr)

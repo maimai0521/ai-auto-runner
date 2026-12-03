@@ -20,6 +20,13 @@ class ThreadsClient:
     def __init__(self, token: str | None = None):
         self.token = token or os.environ["THREADS_ACCESS_TOKEN"]
 
+    def whoami(self) -> str:
+        """確認權杖有效，回傳 Threads 帳號名稱（不會發文）。"""
+        r = requests.get(f"{API}/me", params={"fields": "username", "access_token": self.token}, timeout=30)
+        if not r.ok:
+            raise RuntimeError(f"Threads 權杖無效或過期：{r.status_code} {r.text}")
+        return r.json().get("username", "?")
+
     def _post(self, path: str, **params) -> dict:
         r = requests.post(f"{API}/{path}", data={**params, "access_token": self.token}, timeout=60)
         if not r.ok:
