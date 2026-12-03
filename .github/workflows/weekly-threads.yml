@@ -25,10 +25,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 安裝套件與 Claude Code
+        run: |
+          pip install -r requirements.txt
+          npm install -g @anthropic-ai/claude-code
       - name: 爬官網 → AI 挑選 → 發文
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # 使用 Claude 訂閱（Pro/Max），用 `claude setup-token` 產生
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
           # 排程執行時讀取儲存庫變數（Settings → Variables），手動執行時用輸入值
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.DRY_RUN || 'false' }}

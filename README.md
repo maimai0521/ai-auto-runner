@@ -14,7 +14,7 @@
 |---|---|
 | `prompts/selection.md` | **挑選規則與文風**（想改挑法、語氣，改這裡就好） |
 | `src/scrape.py` | 爬三家官網 |
-| `src/pick.py` | 呼叫 Claude 挑選 + 防止編造的檢查 |
+| `src/pick.py` | 透過 Claude Code 挑選 + 防止編造的檢查 |
 | `src/threads_api.py` | Threads 發文 |
 | `src/main.py` | 串起整個流程、組合貼文 |
 | `.github/workflows/weekly-threads.yml` | 每週日 19:47（日本時間）自動執行 |
@@ -23,8 +23,12 @@
 
 ## 設定步驟
 
-### 1. Claude API 金鑰
-到 [Claude Console](https://platform.claude.com/) 建立 API key。
+### 1. Claude 訂閱權杖（使用你的 Claude Pro／Max 訂閱，不另外收費）
+在**你自己的電腦**上執行（需要先安裝 [Claude Code](https://code.claude.com/)）：
+```bash
+claude setup-token
+```
+瀏覽器會開啟登入頁面，登入後終端機會顯示一串權杖，複製起來。
 
 ### 2. Threads 存取權杖
 1. 到 [Meta for Developers](https://developers.facebook.com/apps/) 建立應用程式，使用案例選 **「存取 Threads API」**。
@@ -43,7 +47,7 @@
 
 | 名稱 | 內容 |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude API 金鑰 |
+| `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token` 產生的權杖 |
 | `THREADS_ACCESS_TOKEN` | Threads 長效權杖 |
 | `SECRETS_PAT` | （建議）GitHub fine-grained token，只給這個儲存庫的 **Secrets: Read and write** 權限，用來每月自動延長 Threads 權杖。沒設的話，每 60 天要手動更新權杖。 |
 
@@ -64,5 +68,5 @@ Actions → 「每週超商新品 → Threads」→ Run workflow，保持勾選 
 
 - **公開時間**：FamilyMart 每週五傍晚才公開下週新品，Lawson 的公開時間不固定。若某家還沒公開，該週就只會從其他家挑選。
 - **爬蟲可能失效**：官網改版，或擋 GitHub 的伺服器（7-Eleven 有使用防護服務），都可能抓不到資料。執行紀錄會顯示每家抓到幾頁。
-- **費用**：每週呼叫一次 Claude（`claude-opus-5-5`），約讀取 2〜3 萬 tokens，費用很低。
+- **費用**：使用 Claude 訂閱額度，每週一次（約讀取 2〜3 萬 tokens），不另外收費。Claude 訂閱權杖約一年過期，到時重新執行 `claude setup-token` 更新 Secret。
 - 檢查沒通過時不會發文，Actions 會顯示失敗，原因寫在紀錄和 `reports/*.md` 最後。

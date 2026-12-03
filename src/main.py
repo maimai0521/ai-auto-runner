@@ -1,7 +1,7 @@
 """每週執行：爬官網 → AI 挑 8 個新品 → 檢查 → 發到 Threads。
 
 環境變數：
-  ANTHROPIC_API_KEY      Claude API 金鑰
+  CLAUDE_CODE_OAUTH_TOKEN  Claude 訂閱權杖（`claude setup-token` 產生）
   THREADS_ACCESS_TOKEN   Threads 長效存取權杖
   DRY_RUN=true           只產生草稿、不發文（預設 false）
   USE_IMAGES=true        主貼文附上官網商品圖（輪播），預設 false
@@ -32,13 +32,21 @@ def target_week(today: datetime.date) -> tuple[datetime.date, datetime.date]:
     return start, start + datetime.timedelta(days=7)
 
 
+def _date_zh(iso: str) -> str:
+    try:
+        d = datetime.date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    return f"{d.month}/{d.day}（週{'一二三四五六日'[d.weekday()]}）"
+
+
 def _clip(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
 def build_posts(sel: Selection, start: datetime.date, end: datetime.date) -> list[str]:
     """第 1 則是總覽，接著每個商品一則回覆，最後一則註明資料來源。"""
-    head = f"🇯🇵 日本三大超商 下週新品精選 8 選（{start:%m/%d}〜{end:%m/%d}）\n\n{sel.intro_zh}\n\n"
+    head = f"🇯🇵 日本三大超商 下週新品精選 8 選（{start:%m/%d}〜{end - datetime.timedelta(days=1):%m/%d}）\n\n{sel.intro_zh}\n\n"
     tail = f"\n\n👇 詳細介紹在下方串文\n#{sel.hashtag}"
     lines = [f"{NUM[i]}【{STORE_SHORT[p.store]}】{p.name_zh}" for i, p in enumerate(sel.picks)]
     main = head + "\n".join(lines) + tail
@@ -53,7 +61,7 @@ def build_posts(sel: Selection, start: datetime.date, end: datetime.date) -> lis
             f"{NUM[i]} {p.store}｜{p.category}\n"
             f"{p.name_zh}\n（{p.name_ja}）\n\n"
             f"💴 {p.price_yen} 日圓（含稅）\n"
-            f"📅 {p.release_date} 起\n"
+            f"📅 {_date_zh(p.release_date)} 起陸續開賣\n"
             f"📍 {_clip(p.regions, 80)}\n\n"
             f"{p.comment_zh}"
         )
