@@ -52,7 +52,8 @@ def build_post_text(sel: Selection, start: datetime.date, end: datetime.date) ->
         f"🇯🇵 日本超商 下週新品速報（{start:%m/%d}〜{end - datetime.timedelta(days=1):%m/%d}）\n\n"
         f"{sel.intro_zh}\n\n"
     )
-    tail = f"\n\n👉 往左滑看{'各家' if len(groups) > 1 else ''}精選新品圖\n#{sel.hashtag}"
+    see = "👉 往左滑看各家精選新品圖" if len(groups) > 1 else "👉 看圖了解精選新品"
+    tail = f"\n\n{see}\n#{sel.hashtag}"
     for n in (3, 2, 1):
         lines = [f"{STORE_LINE[s]}：{'、'.join(p.name_zh for p in ps[:n])}…" for s, ps in groups.items()]
         text = head + "\n".join(lines) + tail
