@@ -1,0 +1,30 @@
+name: 每日 AI 任務
+
+on:
+  schedule:
+    - cron: "17 0 * * *"   # 每天 UTC 00:17（台灣時間 08:17）
+  workflow_dispatch:        # 也可以在 Actions 頁面手動執行
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 執行 AI 任務
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python src/daily_task.py
+      - name: 提交報告
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/
+          git diff --cached --quiet || git commit -m "每日 AI 報告 $(date -u +%F)"
+          git push
