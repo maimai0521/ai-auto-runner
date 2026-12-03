@@ -1,0 +1,23 @@
+name: 更新 Threads 權杖
+
+# Threads 長效權杖 60 天過期，每月自動延長一次並寫回 GitHub Secret。
+# 需要一個可寫入 Secrets 的 Personal Access Token，存成 SECRETS_PAT（見 README）。
+on:
+  schedule:
+    - cron: "13 3 1 * *"   # 每月 1 日
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 延長權杖並更新 Secret
+        env:
+          OLD_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.SECRETS_PAT }}
+        run: |
+          NEW=$(curl -sf "https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=${OLD_TOKEN}" | jq -r .access_token)
+          if [ -z "$NEW" ] || [ "$NEW" = "null" ]; then echo "權杖更新失敗"; exit 1; fi
+          echo "::add-mask::$NEW"
+          gh secret set THREADS_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" --body "$NEW"
+          echo "已更新 THREADS_ACCESS_TOKEN"

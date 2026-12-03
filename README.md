@@ -1,36 +1,68 @@
-# ai-auto-runner
+# ai-auto-runner：日本超商下週新品 → Threads 自動發文
 
-用 GitHub Actions 讓 Claude AI 自動運行的專案，包含兩種自動化：
+每週日晚上自動執行：
 
-| 功能 | 檔案 | 觸發方式 |
-|---|---|---|
-| **Claude 助理** | `.github/workflows/claude.yml` | 在 Issue / PR 留言寫 `@claude 幫我…` |
-| **每日 AI 任務** | `.github/workflows/daily-agent.yml` | 每天台灣時間 08:17 自動執行（也可手動） |
+1. **爬取官網**：7-Eleven（關東）、FamilyMart、Lawson 的「下週新商品」頁面
+2. **AI 挑選**：Claude 從中選出 8 個限定感強的商品，**甜點／包子或炸物／泡麵／御飯糰** 每類至少 1 個
+3. **自動檢查**：商品名稱與價格必須真的出現在官網資料中、發售日必須在下週，否則不發文
+4. **發到 Threads**：1 則總覽主貼文 + 8 則商品介紹串文 + 1 則資料來源說明
+5. **保存紀錄**：每週的挑選結果與貼文草稿存在 `reports/`
 
-## 設定步驟（只需做一次）
+## 檔案
 
-1. **取得 API 金鑰**：到 [Claude Console](https://platform.claude.com/) 建立 API key。
-2. **加入 GitHub Secret**：儲存庫 → Settings → Secrets and variables → Actions →
-   New repository secret，名稱填 `ANTHROPIC_API_KEY`，值貼上金鑰。
-3. **安裝 Claude GitHub App**（`@claude` 功能需要）：<https://github.com/apps/claude>，
-   選擇這個儲存庫。
+| 檔案 | 用途 |
+|---|---|
+| `prompts/selection.md` | **挑選規則與文風**（想改挑法、語氣，改這裡就好） |
+| `src/scrape.py` | 爬三家官網 |
+| `src/pick.py` | 呼叫 Claude 挑選 + 防止編造的檢查 |
+| `src/threads_api.py` | Threads 發文 |
+| `src/main.py` | 串起整個流程、組合貼文 |
+| `.github/workflows/weekly-threads.yml` | 每週日 19:47（日本時間）自動執行 |
+| `.github/workflows/refresh-threads-token.yml` | 每月自動延長 Threads 權杖 |
+| `.github/workflows/claude.yml` | （可選）在 Issue 寫 `@claude` 讓 AI 幫你改程式 |
 
-## 使用方式
+## 設定步驟
 
-- **讓 AI 處理 Issue**：開一個 Issue，內容寫 `@claude 請幫我新增一個 hello.py`，
-  Claude 會自動建立分支並修改程式碼。
-- **改變每日任務**：編輯 `prompts/daily.md`，AI 每天會依照新內容執行，結果存在 `reports/`。
-- **立即測試每日任務**：Actions 頁面 → 「每日 AI 任務」→ Run workflow。
+### 1. Claude API 金鑰
+到 [Claude Console](https://platform.claude.com/) 建立 API key。
 
-## 本機執行
+### 2. Threads 存取權杖
+1. 到 [Meta for Developers](https://developers.facebook.com/apps/) 建立應用程式，使用案例選 **「存取 Threads API」**。
+2. 權限勾選 `threads_basic`、`threads_content_publish`。
+3. 在「角色 → Threads 測試人員」加入你自己的 Threads 帳號，並到 Threads App
+   「設定 → 帳號 → 網站權限 → 邀請」接受邀請。
+4. 在應用程式後台的 **User Token Generator** 產生權杖。
+5. 換成 60 天的長效權杖（把 `應用程式密鑰` 和 `短效權杖` 換成你的）：
+   ```bash
+   curl "https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=應用程式密鑰&access_token=短效權杖"
+   ```
+   回傳的 `access_token` 就是要用的權杖。
 
-```bash
-pip install -r requirements.txt
-export ANTHROPIC_API_KEY=你的金鑰
-python src/daily_task.py
-```
+### 3. 加入 GitHub Secrets
+儲存庫 → Settings → Secrets and variables → Actions → New repository secret：
 
-## 注意
+| 名稱 | 內容 |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude API 金鑰 |
+| `THREADS_ACCESS_TOKEN` | Threads 長效權杖 |
+| `SECRETS_PAT` | （建議）GitHub fine-grained token，只給這個儲存庫的 **Secrets: Read and write** 權限，用來每月自動延長 Threads 權杖。沒設的話，每 60 天要手動更新權杖。 |
 
-- API 使用會產生費用，預設模型為 `claude-opus-5-5`，可在 `src/daily_task.py` 修改 `MODEL`。
-- 若要更改執行時間，修改 `daily-agent.yml` 的 `cron`（使用 UTC 時間）。
+### 4. 先試跑（不會發文）
+Actions → 「每週超商新品 → Threads」→ Run workflow，保持勾選 **只產生草稿**。
+執行完到 `reports/` 看草稿，確認沒問題後，排程就會在每週日自動發文。
+
+## 選項
+
+在 Settings → Secrets and variables → Actions → **Variables** 設定：
+
+| 變數 | 說明 |
+|---|---|
+| `DRY_RUN=true` | 排程也只產生草稿、不發文（想每週先人工確認時使用） |
+| `USE_IMAGES=true` | 主貼文改成官網商品圖輪播。⚠️ 商品圖片的著作權屬於各超商，請自行判斷是否使用 |
+
+## 注意事項
+
+- **公開時間**：FamilyMart 每週五傍晚才公開下週新品，Lawson 的公開時間不固定。若某家還沒公開，該週就只會從其他家挑選。
+- **爬蟲可能失效**：官網改版，或擋 GitHub 的伺服器（7-Eleven 有使用防護服務），都可能抓不到資料。執行紀錄會顯示每家抓到幾頁。
+- **費用**：每週呼叫一次 Claude（`claude-opus-5-5`），約讀取 2〜3 萬 tokens，費用很低。
+- 檢查沒通過時不會發文，Actions 會顯示失敗，原因寫在紀錄和 `reports/*.md` 最後。

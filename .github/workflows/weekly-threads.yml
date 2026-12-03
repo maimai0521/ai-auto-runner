@@ -1,0 +1,44 @@
+name: 每週超商新品 → Threads
+
+on:
+  schedule:
+    - cron: "47 10 * * 0"   # 每週日 UTC 10:47（日本 19:47／台灣 18:47）
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "只產生草稿、不發文"
+        type: boolean
+        default: true
+      use_images:
+        description: "主貼文附官網商品圖（輪播）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: 爬官網 → AI 挑選 → 發文
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          # 排程執行時讀取儲存庫變數（Settings → Variables），手動執行時用輸入值
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.dry_run) || vars.DRY_RUN || 'false' }}
+          USE_IMAGES: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.use_images) || vars.USE_IMAGES || 'false' }}
+        run: python src/main.py
+      - name: 保存草稿與紀錄
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/
+          git diff --cached --quiet || git commit -m "每週新品紀錄 $(date -u +%F)"
+          git push

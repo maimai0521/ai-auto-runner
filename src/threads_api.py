@@ -1,0 +1,66 @@
+"""Threads API（graph.threads.net）發文用的小工具。"""
+
+from __future__ import annotations
+
+import os
+import time
+
+import requests
+
+API = "https://graph.threads.net/v1.0"
+MAX_CHARS = 500
+
+
+def text_length(s: str) -> int:
+    """保守估計字數（emoji 等以 UTF-16 計算），確保不超過 Threads 500 字上限。"""
+    return len(s.encode("utf-16-le")) // 2
+
+
+class ThreadsClient:
+    def __init__(self, token: str | None = None):
+        self.token = token or os.environ["THREADS_ACCESS_TOKEN"]
+
+    def _post(self, path: str, **params) -> dict:
+        r = requests.post(f"{API}/{path}", data={**params, "access_token": self.token}, timeout=60)
+        if not r.ok:
+            raise RuntimeError(f"Threads API 錯誤 {r.status_code}：{r.text}")
+        return r.json()
+
+    def _wait_ready(self, container_id: str, timeout: int = 180) -> None:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            r = requests.get(
+                f"{API}/{container_id}",
+                params={"fields": "status,error_message", "access_token": self.token},
+                timeout=30,
+            )
+            r.raise_for_status()
+            info = r.json()
+            if info.get("status") == "FINISHED":
+                return
+            if info.get("status") in ("ERROR", "EXPIRED"):
+                raise RuntimeError(f"Threads 容器處理失敗：{info}")
+            time.sleep(5)
+        raise TimeoutError("Threads 容器處理逾時")
+
+    def _publish(self, container_id: str) -> str:
+        self._wait_ready(container_id)
+        return self._post("me/threads_publish", creation_id=container_id)["id"]
+
+    def post_text(self, text: str, reply_to: str | None = None) -> str:
+        assert text_length(text) <= MAX_CHARS, f"超過 {MAX_CHARS} 字：{text_length(text)}"
+        params = {"media_type": "TEXT", "text": text}
+        if reply_to:
+            params["reply_to_id"] = reply_to
+        return self._publish(self._post("me/threads", **params)["id"])
+
+    def post_carousel(self, text: str, image_urls: list[str]) -> str:
+        assert 2 <= len(image_urls) <= 20
+        children = [
+            self._post("me/threads", media_type="IMAGE", image_url=u, is_carousel_item="true")["id"]
+            for u in image_urls
+        ]
+        for c in children:
+            self._wait_ready(c)
+        container = self._post("me/threads", media_type="CAROUSEL", children=",".join(children), text=text)
+        return self._publish(container["id"])
