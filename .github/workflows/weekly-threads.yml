@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write   # 失敗時開 Issue，GitHub 會寄 Email 通知儲存庫擁有者
 
 env:
   # 排程執行時讀取儲存庫變數（Settings → Variables），手動執行時用輸入值
@@ -57,3 +58,16 @@ jobs:
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
         run: python src/main.py post
+
+      - name: 失敗時開 Issue 通知
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "⚠️ 每週新品速報執行失敗（$(date -u +%F)）" \
+            --body "這次自動執行失敗了，沒有發文。
+
+          執行紀錄：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          把這個連結貼給 Claude，就能查原因並修正。"
