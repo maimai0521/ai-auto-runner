@@ -160,6 +160,28 @@ def build_html(store: str, picks: list[Pick]) -> str:
     )
 
 
+def _inline_images(doc: str) -> str:
+    """先用 Python 下載商品圖、直接嵌入 HTML（有些官網會擋瀏覽器直接讀取圖片）。失敗就維持原網址。"""
+    import base64
+    import re
+
+    import requests
+
+    def repl(m: re.Match) -> str:
+        url = html.unescape(m.group(1))
+        try:
+            r = requests.get(url, headers={"User-Agent": UA, "Referer": url}, timeout=30)
+            ctype = r.headers.get("content-type", "")
+            if r.ok and ctype.startswith("image/"):
+                return f'<img src="data:{ctype.split(";")[0]};base64,{base64.b64encode(r.content).decode()}"'
+            print(f"[render] 圖片下載失敗 {r.status_code} {ctype}：{url}")
+        except requests.RequestException as e:
+            print(f"[render] 圖片下載失敗：{url} {e}")
+        return m.group(0)
+
+    return re.sub(r'<img src="(https?://[^"]+)"', repl, doc)
+
+
 def render_html(pages: dict[str, str], out_dir: pathlib.Path) -> dict[str, pathlib.Path]:
     """{檔名(不含副檔名): HTML} → 每個輸出一張 JPEG。"""
     from playwright.sync_api import sync_playwright
@@ -172,7 +194,7 @@ def render_html(pages: dict[str, str], out_dir: pathlib.Path) -> dict[str, pathl
         # 有些官網會擋「HeadlessChrome」，改用一般瀏覽器的 User-Agent 讀取商品圖
         page = browser.new_page(viewport={"width": 1200, "height": 800}, device_scale_factor=1, user_agent=UA)
         for key, doc in pages.items():
-            page.set_content(doc, wait_until="networkidle", timeout=60000)
+            page.set_content(_inline_images(doc), wait_until="networkidle", timeout=60000)
             page.evaluate("document.fonts.ready")
             path = out_dir / f"{key}.jpg"
             page.screenshot(path=str(path), full_page=True, type="jpeg", quality=90)
