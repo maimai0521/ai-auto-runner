@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from pick import run_claude
-from tw_scrape import Item
+from tw_scrape import Item, is_tea
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PROMPT_FILE = ROOT / "prompts" / "tw_selection.md"
@@ -21,8 +21,10 @@ PER_STORE = 8
 MIN_PER_STORE = 4
 STORES = ["7-ELEVEN", "全家"]
 
-Category = Literal["スイーツ", "パン・軽食", "麺", "おにぎり・ごはん", "台湾ローカルグルメ", "ドリンク", "その他"]
+Category = Literal["スイーツ", "パン・軽食", "麺", "おにぎり・ごはん", "台湾ローカルグルメ", "台湾茶・ティー", "ドリンク", "その他"]
 REQUIRED_CATEGORIES = {"スイーツ", "麺", "おにぎり・ごはん"}
+TEA = "台湾茶・ティー"
+MIN_TEA = 2  # 茶類是日本人喜歡的，兩家合計至少 2 個（有候選時）
 
 
 class TwPick(BaseModel):
@@ -111,4 +113,8 @@ def validate(sel: TwSelection, items: list[Item], posted: set[str]) -> tuple[lis
     missing = REQUIRED_CATEGORIES - {p.category for p, _ in matched}
     if missing:
         problems.append(f"缺少類別：{'、'.join(sorted(missing))}")
+    tea_candidates = sum(1 for i in items if is_tea(i.name) and f"{i.store}|{i.name}" not in posted)
+    teas = sum(1 for p, _ in matched if p.category == TEA)
+    if teas < min(MIN_TEA, tea_candidates):
+        problems.append(f"茶類只挑了 {teas} 個（至少 {MIN_TEA} 個）")
     return problems, matched

@@ -40,7 +40,7 @@ SEVEN_FOLDERS = [
 
 FAMIMA_URL = "https://www.family.com.tw/Marketing/FreshFood/Product"
 # 全家「最夯新品」頁的分頁：0 美味鮮食、1 FamiCollection（自有品牌飲料等）、2 發燒新品（零食飲料）
-FAMIMA_TABS = {"0": "美味鮮食", "2": "發燒新品"}
+FAMIMA_TABS = {"0": "美味鮮食", "1": "FamiCollection", "2": "發燒新品"}
 
 
 @dataclass
@@ -136,6 +136,12 @@ def resolve_seven_image(item: Item) -> str:
     return _seven_image(item.src_no, item.image_url)
 
 
+def is_tea(name: str) -> bool:
+    """茶飲／茶口味商品（排除「沙茶」「茶碗蒸」這類不是茶的）。"""
+    name = name.replace("沙茶", "").replace("茶碗蒸", "")
+    return bool(re.search(r"茶|烏龍|鐵觀音|觀音|碧螺春|金萱|四季春|東方美人|抹茶|焙茶", name))
+
+
 # ---------- 全家 ----------
 
 def _famima_date(filename: str, today: datetime.date) -> str:
@@ -168,15 +174,18 @@ def scrape_famima(today: datetime.date) -> list[Item]:
         ):
             price_n = re.sub(r"\D", "", price)
             release = _famima_date(src, today)
+            recent = bool(release) and datetime.date.fromisoformat(release) >= today - datetime.timedelta(days=45)
             # 「發燒新品」分頁會留著很舊的商品，只取最近 45 天的
-            if tab == "發燒新品" and (not release or
-                                     datetime.date.fromisoformat(release) < today - datetime.timedelta(days=45)):
+            if tab == "發燒新品" and not recent:
+                continue
+            # FamiCollection（自有品牌）只取茶飲：台灣茶是日本人喜歡的伴手禮，舊品也收
+            if tab == "FamiCollection" and not is_tea(name):
                 continue
             if not name.strip() or not price_n:
                 continue
             items.append(Item(
                 id=f"F{len(items) + 1:03d}", store="全家", category=tab, name=_clean(name),
-                price=int(price_n), is_new=True, release=release, desc=_clean(desc),
+                price=int(price_n), is_new=recent or tab == "美味鮮食", release=release, desc=_clean(desc),
                 image_url=urljoin(FAMIMA_URL, html.unescape(src)),
             ))
     return items
