@@ -21,6 +21,9 @@
 | `src/render.py` | 做「下週新品速報」圖片（版面、配色都在這裡） |
 | `src/main.py` | 串起整個流程、組合貼文 |
 | `.github/workflows/weekly-threads.yml` | 每週日 19:47（日本時間）自動執行 |
+| `.github/workflows/weekly-threads-tw.yml` | 台灣版：每週三 20:13（日本時間）自動執行 |
+| `prompts/tw_selection.md` | 台灣版的挑選規則與文風 |
+| `src/tw_*.py` | 台灣版的爬蟲、挑選、做圖、發文 |
 | `.github/workflows/refresh-threads-token.yml` | 每月自動延長 Threads 權杖 |
 | `.github/workflows/claude.yml` | （可選）在 Issue 寫 `@claude` 讓 AI 幫你改程式 |
 
@@ -58,6 +61,19 @@ claude setup-token
 Actions → 「每週超商新品 → Threads」→ Run workflow，保持勾選 **只產生草稿**。
 執行完到 `reports/` 看草稿，確認沒問題後，排程就會在每週日自動發文。
 
+## 台灣版：台灣超商新品 → 日文貼文（給日本讀者）
+
+每週三晚上自動執行，使用同一組 Secrets（不需要額外設定）：
+
+1. **爬取官網**：台灣 7-ELEVEN 鮮食商品、台灣全家「最夯新品」
+2. **AI 挑選**：每家各挑 8 個日本人會喜歡的商品（新品優先、台灣在地味、名店／角色聯名）
+3. **防止編造**：AI 只回傳商品編號，商品名、價格、圖片都由程式從官網資料複製
+4. **不重複**：發過的商品會記錄在 `reports/tw/`，之後不會再介紹
+5. **發到 Threads**：日文輪播貼文（每家一張圖）+ 資料來源回覆
+
+試跑：Actions →「台灣超商新品（日文）→ Threads」→ Run workflow，保持勾選 **只產生草稿**。
+結果在 `reports/tw/` 與 `images/tw/`。
+
 ## 選項
 
 在 Settings → Secrets and variables → Actions → **Variables** 設定：
@@ -66,6 +82,8 @@ Actions → 「每週超商新品 → Threads」→ Run workflow，保持勾選 
 |---|---|
 | `DRY_RUN=true` | 排程也只產生草稿、不發文（想每週先人工確認時使用） |
 | `BRAND_NAME` | 圖片底部的名稱，預設「隣旅｜日本超商新品週報」 |
+| `TW_DRY_RUN=true` | 台灣版排程只產生草稿、不發文 |
+| `TW_BRAND_NAME` | 台灣版圖片底部的名稱，預設「隣旅｜台湾コンビニ新商品レポート」 |
 
 ## 注意事項
 

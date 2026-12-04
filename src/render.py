@@ -33,6 +33,7 @@ THEMES = {
     },
 }
 
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 BRAND = os.environ.get("BRAND_NAME", "隣旅｜日本超商新品週報")
 
 
@@ -48,36 +49,44 @@ def date_label(iso: str) -> str:
     return f"{d.month}/{d.day}"
 
 
-def _card(p: Pick, theme: dict) -> str:
+def card_html(tag: str, image_url: str, line1: str, line2: str, desc: str, price: str, price_note: str, meta: str) -> str:
     e = html.escape
     img = (
-        f'<img src="{e(p.image_url)}" referrerpolicy="no-referrer">'
-        if p.image_url else '<div class="noimg">NO IMAGE</div>'
+        f'<img src="{e(image_url)}" referrerpolicy="no-referrer">'
+        if image_url else '<div class="noimg">NO IMAGE</div>'
     )
     return f"""
     <div class="card">
-      <div class="tag">{e(p.tag_zh)}</div>
+      <div class="tag">{e(tag)}</div>
       <div class="photo">{img}</div>
-      <div class="ja">{e(p.name_ja)}</div>
-      <div class="zh">{e(p.name_zh)}</div>
-      <div class="desc">{e(p.desc_zh)}</div>
+      <div class="ja">{e(line1)}</div>
+      <div class="zh">{e(line2)}</div>
+      <div class="desc">{e(desc)}</div>
       <div class="bottom">
-        <div class="price">{price_label(p.price_yen)}<small>(含稅)</small></div>
-        <div class="meta">{date_label(p.release_date)} 起販售｜{e(p.region_zh)}</div>
+        <div class="price">{e(price)}<small>{e(price_note)}</small></div>
+        <div class="meta">{e(meta)}</div>
       </div>
     </div>"""
 
 
-def build_html(store: str, picks: list[Pick]) -> str:
-    t = THEMES[store]
-    first = min(datetime.date.fromisoformat(p.release_date) for p in picks)
-    cards = "".join(_card(p, t) for p in picks)
+def _card(p: Pick) -> str:
+    return card_html(p.tag_zh, p.image_url, p.name_ja, p.name_zh, p.desc_zh, price_label(p.price_yen), "(含稅)",
+                     f"{date_label(p.release_date)} 起販售｜{p.region_zh}")
+
+
+def page_html(t: dict, cards: str, *, lang: str, h2: str, h1: str, ribbon: str, badge_top: str, badge: str,
+              brand: str, note: str, line1_font: str = "JP", line2_font: str = "TC") -> str:
+    """共用版面。ribbon、badge、note 為已處理好的 HTML。"""
+    e = html.escape
+    f1 = f'"Noto Sans {line1_font}","Noto Sans CJK {line1_font}",sans-serif'
+    f2 = f'"Noto Sans {line2_font}","Noto Sans CJK {line2_font}",sans-serif'
+    base = "TC" if lang == "zh-Hant" else "JP"
     cols = 4
-    return f"""<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet">
+    return f"""<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
-body{{width:1200px;font-family:"Noto Sans TC","Noto Sans CJK TC","Noto Sans JP","Noto Sans CJK JP",sans-serif;
+body{{width:1200px;font-family:"Noto Sans {base}","Noto Sans CJK {base}","Noto Sans TC","Noto Sans JP",sans-serif;
   background:{t['bg']};color:#222}}
 .stripes{{height:14px;background:{t['stripes']}}}
 header{{position:relative;padding:34px 48px 26px;display:flex;align-items:center;gap:28px}}
@@ -95,8 +104,8 @@ header{{position:relative;padding:34px 48px 26px;display:flex;align-items:center
   background:{t['accent']};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
   transform:rotate(-8deg);box-shadow:0 8px 20px rgba(0,0,0,.18);border:6px solid #fff}}
 .badge div{{font-size:24px;font-weight:900}}
-.badge strong{{font-size:46px;font-weight:900;line-height:1.1}}
-.badge strong i{{font-style:normal;font-size:64px;color:#FFE45C}}
+.badge strong{{font-size:{46 if lang == "zh-Hant" else 40}px;font-weight:900;line-height:1.1;white-space:nowrap}}
+.badge strong i{{font-style:normal;font-size:{64 if lang == "zh-Hant" else 58}px;color:#FFE45C}}
 .grid{{display:grid;grid-template-columns:repeat({cols},1fr);gap:18px;padding:6px 32px 28px}}
 .card{{position:relative;background:#fff;border-radius:22px;padding:14px 14px 16px;
   box-shadow:0 4px 14px rgba(0,0,0,.09);display:flex;flex-direction:column}}
@@ -107,9 +116,9 @@ header{{position:relative;padding:34px 48px 26px;display:flex;align-items:center
 .photo{{height:220px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}}
 .photo img{{max-width:100%;max-height:100%;object-fit:contain}}
 .noimg{{color:#bbb;font-weight:700}}
-.ja{{margin-top:12px;font-family:"Noto Sans JP","Noto Sans CJK JP",sans-serif;font-size:15px;font-weight:700;color:{t['accent']};
+.ja{{margin-top:12px;font-family:{f1};font-size:15px;font-weight:700;color:{t['accent']};
   line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
-.zh{{margin-top:6px;font-size:23px;font-weight:900;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;
+.zh{{margin-top:6px;font-family:{f2};font-size:23px;font-weight:900;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;
   -webkit-box-orient:vertical;overflow:hidden}}
 .desc{{margin-top:6px;font-size:16px;color:#555;line-height:1.45;flex:1;display:-webkit-box;-webkit-line-clamp:3;
   -webkit-box-orient:vertical;overflow:hidden}}
@@ -124,24 +133,35 @@ footer .note{{font-size:16px;text-align:right;line-height:1.6;opacity:.95}}
 </style></head><body>
 <div class="stripes"></div>
 <header>
-  <div class="store"><b>{html.escape(t['short'])}</b><span>CONVENIENCE</span></div>
+  <div class="store"><b>{e(t['short'])}</b><span>CONVENIENCE</span></div>
   <div class="titles">
-    <h2>{html.escape(t['title'])}</h2>
-    <h1>下週新品速報</h1>
-    <div class="ribbon">📅 {first.month}月{first.day}日(週{WEEKDAY[first.weekday()]}) 起 <em>陸續上市</em></div>
+    <h2>{e(h2)}</h2>
+    <h1>{e(h1)}</h1>
+    <div class="ribbon">{ribbon}</div>
   </div>
-  <div class="badge"><div>必吃話題新品</div><strong>精選<i>{len(picks)}</i>款</strong></div>
+  <div class="badge"><div>{e(badge_top)}</div><strong>{badge}</strong></div>
 </header>
 <main class="grid">{cards}</main>
 <footer>
-  <div class="brand">📍 {html.escape(BRAND)}</div>
-  <div class="note">資料來源：{html.escape(t['source'])}<br>※價格為含稅價格。※實際販售商品、價格及上市時間可能因地區而異。</div>
+  <div class="brand">📍 {e(brand)}</div>
+  <div class="note">{note}</div>
 </footer>
 </body></html>"""
 
 
-def render_images(groups: dict[str, list[Pick]], out_dir: pathlib.Path) -> dict[str, pathlib.Path]:
-    """每家超商輸出一張 JPEG，回傳 {超商: 檔案路徑}。"""
+def build_html(store: str, picks: list[Pick]) -> str:
+    t = THEMES[store]
+    first = min(datetime.date.fromisoformat(p.release_date) for p in picks)
+    return page_html(
+        t, "".join(_card(p) for p in picks), lang="zh-Hant", h2=t["title"], h1="下週新品速報",
+        ribbon=f"📅 {first.month}月{first.day}日(週{WEEKDAY[first.weekday()]}) 起 <em>陸續上市</em>",
+        badge_top="必吃話題新品", badge=f"精選<i>{len(picks)}</i>款", brand=BRAND,
+        note=f"資料來源：{html.escape(t['source'])}<br>※價格為含稅價格。※實際販售商品、價格及上市時間可能因地區而異。",
+    )
+
+
+def render_html(pages: dict[str, str], out_dir: pathlib.Path) -> dict[str, pathlib.Path]:
+    """{檔名(不含副檔名): HTML} → 每個輸出一張 JPEG。"""
     from playwright.sync_api import sync_playwright
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -149,13 +169,19 @@ def render_images(groups: dict[str, list[Pick]], out_dir: pathlib.Path) -> dict[
     launch = {"executable_path": os.environ["CHROMIUM_PATH"]} if os.environ.get("CHROMIUM_PATH") else {}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(**launch)
-        page = browser.new_page(viewport={"width": 1200, "height": 800}, device_scale_factor=1)
-        for store, picks in groups.items():
-            page.set_content(build_html(store, picks), wait_until="networkidle", timeout=60000)
+        # 有些官網會擋「HeadlessChrome」，改用一般瀏覽器的 User-Agent 讀取商品圖
+        page = browser.new_page(viewport={"width": 1200, "height": 800}, device_scale_factor=1, user_agent=UA)
+        for key, doc in pages.items():
+            page.set_content(doc, wait_until="networkidle", timeout=60000)
             page.evaluate("document.fonts.ready")
-            path = out_dir / f"{THEMES[store]['key']}.jpg"
+            path = out_dir / f"{key}.jpg"
             page.screenshot(path=str(path), full_page=True, type="jpeg", quality=90)
-            results[store] = path
-            print(f"[render] {store} → {path}")
+            results[key] = path
+            print(f"[render] {key} → {path}")
         browser.close()
     return results
+
+
+def render_images(groups: dict[str, list[Pick]], out_dir: pathlib.Path) -> dict[str, pathlib.Path]:
+    """每家超商輸出一張 JPEG，回傳 {檔名: 檔案路徑}。"""
+    return render_html({THEMES[s]["key"]: build_html(s, picks) for s, picks in groups.items()}, out_dir)
