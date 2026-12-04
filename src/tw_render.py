@@ -22,7 +22,7 @@ WEEKDAY_JA = "月火水木金土日"
 
 
 def _meta(c: TwCard) -> str:
-    if c.release:
+    if c.release and c.is_new:  # 舊商品（例如常駐的茶飲）不顯示很久以前的上市日
         d = datetime.date.fromisoformat(c.release)
         return f"{d.month}/{d.day} 発売"
     return "新商品" if c.is_new else "定番商品"
