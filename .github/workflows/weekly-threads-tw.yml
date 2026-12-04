@@ -2,7 +2,7 @@ name: 台灣超商新品（日文）→ Threads
 
 on:
   schedule:
-    - cron: "13 11 * * 3"   # 每週三 UTC 11:13（日本 20:13／台灣 19:13）
+    - cron: "47 11 * * 3"   # 每週三 UTC 11:47（日本 20:47／台灣 19:47）
   workflow_dispatch:
     inputs:
       dry_run:

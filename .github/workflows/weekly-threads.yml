@@ -2,7 +2,7 @@ name: 每週超商新品 → Threads
 
 on:
   schedule:
-    - cron: "47 10 * * 0"   # 每週日 UTC 10:47（日本 19:47／台灣 18:47）
+    - cron: "47 12 * * 0"   # 每週日 UTC 12:47（台灣 20:47／日本 21:47）
   workflow_dispatch:
     inputs:
       dry_run:

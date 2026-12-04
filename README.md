@@ -20,8 +20,8 @@
 | `src/threads_api.py` | Threads 發文 |
 | `src/render.py` | 做「下週新品速報」圖片（版面、配色都在這裡） |
 | `src/main.py` | 串起整個流程、組合貼文 |
-| `.github/workflows/weekly-threads.yml` | 每週日 19:47（日本時間）自動執行 |
-| `.github/workflows/weekly-threads-tw.yml` | 台灣版：每週三 20:13（日本時間）自動執行 |
+| `.github/workflows/weekly-threads.yml` | 每週日 20:47（台灣時間）自動執行 |
+| `.github/workflows/weekly-threads-tw.yml` | 台灣版：每週三 20:47（日本時間）自動執行 |
 | `prompts/tw_selection.md` | 台灣版的挑選規則與文風 |
 | `src/tw_*.py` | 台灣版的爬蟲、挑選、做圖、發文 |
 | `.github/workflows/refresh-threads-token.yml` | 每月自動延長 Threads 權杖 |
@@ -63,7 +63,7 @@ Actions → 「每週超商新品 → Threads」→ Run workflow，保持勾選 
 
 ## 台灣版：台灣超商新品 → 日文貼文（給日本讀者）
 
-每週三晚上自動執行，使用同一組 Secrets（不需要額外設定）：
+每週三晚上 20:47（日本時間）自動執行，使用同一組 Secrets（不需要額外設定）：
 
 1. **爬取官網**：台灣 7-ELEVEN 鮮食商品、台灣全家「最夯新品」
 2. **AI 挑選**：每家各挑 8 個日本人會喜歡的商品（新品優先、台灣在地味、名店／角色聯名）
