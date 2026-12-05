@@ -3,6 +3,7 @@ name: 特輯貼文 → Threads
 on:
   schedule:
     - cron: "47 12 5 12 *"   # 2026/12/5（六）UTC 12:47 = 台灣 20:47：吉伊卡哇特輯
+    - cron: "3 11 5 12 *"    # 2026/12/5（六）UTC 11:03 = 台灣 19:03：note 宣傳（中文）
   workflow_dispatch:
     inputs:
       name:
@@ -26,8 +27,15 @@ jobs:
       - name: 發特輯到 Threads
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-          NAME: ${{ inputs.name || 'chiikawa_2612' }}
+          INPUT_NAME: ${{ inputs.name }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
+          # 依排程決定要發哪一篇
+          case "$SCHEDULE" in
+            "3 11 5 12 *") NAME=note_promo_zh ;;
+            "47 12 5 12 *") NAME=chiikawa_2612 ;;
+            *) NAME="${INPUT_NAME:-chiikawa_2612}" ;;
+          esac
           # 排程只在 2026 年執行（避免明年同一天又觸發）；已發過的特輯會自動略過
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then exit 0; fi
           python specials/post_special.py "$NAME"
