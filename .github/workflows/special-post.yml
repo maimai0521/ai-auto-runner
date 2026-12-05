@@ -2,7 +2,6 @@ name: 特輯貼文 → Threads
 
 on:
   schedule:
-    - cron: "47 12 5 12 *"   # 2026/12/5（六）UTC 12:47 = 台灣 20:47：吉伊卡哇特輯
     - cron: "3 11 5 12 *"    # 2026/12/5（六）UTC 11:03 = 台灣 19:03：note 宣傳（中文）
   workflow_dispatch:
     inputs:
