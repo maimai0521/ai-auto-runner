@@ -3,6 +3,11 @@ name: NW mobile 貼文 → Threads（@nwmobile.jp）
 # 用 @nwmobile.jp 的權杖（Secret: NW_THREADS_ACCESS_TOKEN）發 specials/nw_*.md。
 # 排程時間確定後，在 schedule 加 cron，並在下面的 case 對應要發的檔名。
 on:
+  schedule:
+    # GitHub 排程常延遲 10〜50 分，所以設定得比目標時間早一點（時間為 UTC）
+    - cron: "13 11 7 12 *"    # 12/7（一）日本 20:13 → 主要宣傳（4 張輪播）
+    - cron: "23 22 7 12 *"    # 12/8（二）日本 07:23 → 通勤時段提醒
+    - cron: "13 11 10 12 *"   # 12/10（四）日本 20:13 → 最後提醒（預約）
   workflow_dispatch:
     inputs:
       name:
@@ -31,8 +36,12 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$SCHEDULE" in
+            "13 11 7 12 *") NAME=nw_oshikatsu_ja ;;
+            "23 22 7 12 *") NAME=nw_oshikatsu_ja_am ;;
+            "13 11 10 12 *") NAME=nw_oshikatsu_ja_last ;;
             *) NAME="$INPUT_NAME" ;;
           esac
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then exit 0; fi
           case "$NAME" in nw_*) ;; *) echo "❌ 這個 workflow 只能發 nw_ 開頭的貼文"; exit 1 ;; esac
           if [ -z "$THREADS_ACCESS_TOKEN" ]; then echo "❌ 沒有設定 NW_THREADS_ACCESS_TOKEN"; exit 1; fi
           python specials/post_special.py "$NAME"
