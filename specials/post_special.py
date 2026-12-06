@@ -2,12 +2,16 @@
 
 讀取 specials/<名稱>.md（貼文）與 images/special/<名稱>/*.jpg（輪播圖，依檔名排序），
 發文後留下 specials/<名稱>.posted，避免重複發文。
+specials/<名稱>.reply.md 存在時，會把它當作第一則回覆一起發。
+環境變數 EXPECT_USERNAME 有設定時，帳號不符就不發文（防止發錯帳號）。
+內容還留著「【…URL】」這種待填的地方時，不發文。
 """
 
 from __future__ import annotations
 
 import os
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -28,6 +32,11 @@ def main(name: str) -> int:
         print(f"{name} 已經發過了，略過。")
         return 0
     text = (ROOT / "specials" / f"{name}.md").read_text(encoding="utf-8").strip()
+    reply_file = ROOT / "specials" / f"{name}.reply.md"
+    reply = reply_file.read_text(encoding="utf-8").strip() if reply_file.exists() else SOURCE_REPLY.get(name)
+    for t in (text, reply or ""):
+        if re.search(r"【[^】]*URL[^】]*】", t):
+            raise SystemExit(f"❌ {name} 還有待填的 URL（{re.search(r'【[^】]*URL[^】]*】', t).group()}），不發文。")
     folder = name.replace("_", "-")
     images = sorted((ROOT / "images" / "special" / folder).glob("*.jpg"))
     repo = os.environ.get("GITHUB_REPOSITORY", "maimai0521/ai-auto-runner")
@@ -36,11 +45,16 @@ def main(name: str) -> int:
         _wait_public(u)
 
     client = ThreadsClient()
+    expect = os.environ.get("EXPECT_USERNAME", "").lstrip("@")
+    if expect:
+        who = client.whoami()
+        if who != expect:
+            raise SystemExit(f"❌ 權杖是 @{who} 的，不是 @{expect}，不發文。")
     parent = client.post_carousel(text, urls) if len(urls) >= 2 else client.post_image(text, urls[0])
     print(f"已發佈特輯 {parent}（{len(urls)} 張圖）")
-    if name in SOURCE_REPLY:
-        client.post_text(SOURCE_REPLY[name], reply_to=parent)
-        print("已發佈資料來源回覆。")
+    if reply:
+        client.post_text(reply, reply_to=parent)
+        print("已發佈回覆。")
     done.write_text(parent, encoding="utf-8")
     return 0
 

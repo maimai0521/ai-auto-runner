@@ -26,6 +26,7 @@ jobs:
       - name: 發特輯到 Threads
         env:
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          EXPECT_USERNAME: ta.bi3849
           INPUT_NAME: ${{ inputs.name }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
@@ -37,6 +38,7 @@ jobs:
           esac
           # 排程只在 2026 年執行（避免明年同一天又觸發）；已發過的特輯會自動略過
           if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%Y)" != "2026" ]; then exit 0; fi
+          case "$NAME" in nw_*) echo "❌ nw_ 開頭的貼文請用 NW mobile 的 workflow"; exit 1 ;; esac
           python specials/post_special.py "$NAME"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

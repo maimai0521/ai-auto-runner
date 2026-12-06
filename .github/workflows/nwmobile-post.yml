@@ -1,0 +1,53 @@
+name: NW mobile 貼文 → Threads（@nwmobile.jp）
+
+# 用 @nwmobile.jp 的權杖（Secret: NW_THREADS_ACCESS_TOKEN）發 specials/nw_*.md。
+# 排程時間確定後，在 schedule 加 cron，並在下面的 case 對應要發的檔名。
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "貼文名稱（specials/ 底下 nw_ 開頭的檔名，不含 .md）"
+        default: "nw_oshikatsu_ja"
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - name: 發文到 @nwmobile.jp
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.NW_THREADS_ACCESS_TOKEN }}
+          EXPECT_USERNAME: nwmobile.jp
+          INPUT_NAME: ${{ inputs.name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          case "$SCHEDULE" in
+            *) NAME="$INPUT_NAME" ;;
+          esac
+          case "$NAME" in nw_*) ;; *) echo "❌ 這個 workflow 只能發 nw_ 開頭的貼文"; exit 1 ;; esac
+          if [ -z "$THREADS_ACCESS_TOKEN" ]; then echo "❌ 沒有設定 NW_THREADS_ACCESS_TOKEN"; exit 1; fi
+          python specials/post_special.py "$NAME"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add specials/
+          git diff --cached --quiet || git commit -m "NW mobile 已發文：$NAME"
+          git pull --rebase
+          git push
+
+      - name: 失敗時開 Issue 通知
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "⚠️ NW mobile 貼文發文失敗（$(date -u +%F)）" \
+            --body "執行紀錄：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
