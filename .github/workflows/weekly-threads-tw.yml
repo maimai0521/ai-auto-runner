@@ -2,7 +2,7 @@ name: 台灣超商新品（日文）→ Threads
 
 on:
   schedule:
-    - cron: "47 11 * * 3"   # 每週三 UTC 11:47（日本 20:47／台灣 19:47）
+    - cron: "30 9 * * 3"    # 每週三 UTC 09:30（日本 18:30）開始準備；GitHub 排程常延遲，發文前會等到日本 20:00
   workflow_dispatch:
     inputs:
       dry_run:
@@ -53,6 +53,12 @@ jobs:
           git diff --cached --quiet || git commit -m "台灣超商新品（日文）$(date -u +%F)"
           git pull --rebase
           git push
+
+      - name: 等到日本時間 20:00 再發文
+        if: success() && env.DRY_RUN != 'true' && github.event_name == 'schedule'
+        run: |
+          target=$(TZ=Asia/Tokyo date -d "20:00" +%s); now=$(date +%s)
+          if [ "$now" -lt "$target" ]; then echo "等待 $((target-now)) 秒"; sleep $((target-now)); fi
 
       - name: 發文到 Threads
         if: success() && env.DRY_RUN != 'true'

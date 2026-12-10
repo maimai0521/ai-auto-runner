@@ -3,7 +3,6 @@ name: 特輯貼文 → Threads
 on:
   schedule:
     - cron: "3 11 5 12 *"    # 2026/12/5（六）UTC 11:03 = 台灣 19:03：note 宣傳（中文）
-    - cron: "13 11 10 12 *"  # 2026/12/10（四）UTC 11:13 = 日本 20:13：龜記 × ZOA 特集（日文・備援；20:00 會先手動觸發）
   workflow_dispatch:
     inputs:
       name:
@@ -34,7 +33,6 @@ jobs:
           # 依排程決定要發哪一篇
           case "$SCHEDULE" in
             "3 11 5 12 *") NAME=note_promo_zh ;;
-            "13 11 10 12 *") NAME=zoa_guiji ;;
             "47 12 5 12 *") NAME=chiikawa_2612 ;;
             *) NAME="${INPUT_NAME:-chiikawa_2612}" ;;
           esac
