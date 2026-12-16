@@ -7,6 +7,7 @@ import json
 import os
 import pathlib
 import re
+import unicodedata
 import subprocess
 from typing import Literal
 
@@ -71,10 +72,8 @@ def parse_date(s: str, year_hint: int) -> datetime.date | None:
 
 
 def _norm(s: str) -> str:
-    """比對用：去掉空白與全形/半形差異。"""
-    s = s.replace("　", " ")
-    s = s.translate(str.maketrans("０１２３４５６７８９（）！＆", "0123456789()!&"))
-    return re.sub(r"\s+", "", s)
+    """比對用：去掉空白與全形/半形差異（ＡＢＣ→ABC、７Ｐ→7P 等，用 NFKC 統一）。"""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", s))
 
 
 def run_claude(system_prompt: str, user: str, schema: dict) -> dict:
@@ -125,34 +124,42 @@ def validate(sel: Selection, pages: list[Page], week_start: datetime.date, week_
         by_store[p.store] = by_store.get(p.store, "") + _norm(p.text)
         images |= p.image_urls
 
-    groups = sel.by_store()
-    if not groups:
-        problems.append("一個商品都沒有挑")
-    for store, items in groups.items():
-        if not (MIN_PER_STORE <= len(items) <= PER_STORE):
-            problems.append(f"{store} 挑了 {len(items)} 個（應為 {MIN_PER_STORE}〜{PER_STORE} 個）")
-    missing = REQUIRED_CATEGORIES - {p.category for p in sel.picks}
-    if missing:
-        problems.append(f"缺少類別：{'、'.join(sorted(missing))}")
-
+    # 先逐項檢查：名稱、價格、發售日有問題的商品直接剔除（不會被發出去），
+    # 剔除後各家數量與類別仍符合條件就照常發文，避免一個商品出錯整週停擺。
+    kept: list[Pick] = []
     for i, p in enumerate(sel.picks, 1):
+        bad: list[str] = []
         if _norm(p.name_ja) not in by_store.get(p.store, ""):
-            problems.append(f"#{i} 「{p.name_ja}」在 {p.store} 的官網資料中找不到")
+            bad.append(f"「{p.name_ja}」在 {p.store} 的官網資料中找不到")
         if _norm(p.price_yen) not in by_store.get(p.store, ""):
-            problems.append(f"#{i} 價格 {p.price_yen} 在官網資料中找不到")
+            bad.append(f"價格 {p.price_yen} 在官網資料中找不到")
         d = parse_date(p.release_date, week_start.year)
         if d is None:
-            problems.append(f"#{i} 發售日格式錯誤：{p.release_date}")
+            bad.append(f"發售日格式錯誤：{p.release_date}")
         elif not (week_start <= d <= week_end):
-            problems.append(f"#{i} 發售日 {d} 不在目標週內")
-        else:
-            p.release_date = d.isoformat()
+            bad.append(f"發售日 {d} 不在目標週內")
+        if bad:
+            print(f"[validate] 剔除 #{i}：" + "；".join(bad))
+            continue
+        p.release_date = d.isoformat()
         found = find_image(p, pages)
         if found:
             p.image_url = found
         elif p.image_url and p.image_url not in images:
             print(f"[validate] #{i} 找不到「{p.name_ja}」的官網圖片，改用空白（不影響發文）")
             p.image_url = ""
+        kept.append(p)
+    sel.picks = kept
+
+    groups = sel.by_store()
+    if not groups:
+        problems.append("一個商品都沒有通過檢查")
+    for store, items in groups.items():
+        if not (MIN_PER_STORE <= len(items) <= PER_STORE):
+            problems.append(f"{store} 通過檢查的有 {len(items)} 個（應為 {MIN_PER_STORE}〜{PER_STORE} 個）")
+    missing = REQUIRED_CATEGORIES - {p.category for p in sel.picks}
+    if missing:
+        problems.append(f"缺少類別：{'、'.join(sorted(missing))}")
     return problems
 
 
