@@ -50,7 +50,12 @@ def main(name: str) -> int:
         who = client.whoami()
         if who != expect:
             raise SystemExit(f"❌ 權杖是 @{who} 的，不是 @{expect}，不發文。")
-    parent = client.post_carousel(text, urls) if len(urls) >= 2 else client.post_image(text, urls[0])
+    already = client.find_recent(text)
+    if already:
+        print(f"這篇其實已經發出去了（{already}），只補回覆與紀錄。")
+        parent = already
+    else:
+        parent = client.post_carousel(text, urls) if len(urls) >= 2 else client.post_image(text, urls[0])
     print(f"已發佈特輯 {parent}（{len(urls)} 張圖）")
     if reply:
         client.post_text(reply, reply_to=parent)

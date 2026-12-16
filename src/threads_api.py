@@ -51,21 +51,45 @@ class ThreadsClient:
             time.sleep(5)
         raise TimeoutError("Threads 容器處理逾時")
 
-    def _publish(self, container_id: str) -> str:
+    def find_recent(self, text: str, limit: int = 10) -> str | None:
+        """最近的貼文裡有相同內文就回傳 id（避免重複發文）。"""
+        r = requests.get(f"{API}/me/threads", params={"fields": "id,text", "limit": limit,
+                                                       "access_token": self.token}, timeout=30)
+        if not r.ok:
+            return None
+        key = re.sub(r"\s+", "", text)
+        for t in r.json().get("data", []):
+            if re.sub(r"\s+", "", t.get("text") or "") == key:
+                return t["id"]
+        return None
+
+    def _publish(self, container_id: str, text: str | None = None) -> str:
         self._wait_ready(container_id)
-        return self._post("me/threads_publish", creation_id=container_id)["id"]
+        for attempt in range(3):
+            try:
+                return self._post("me/threads_publish", creation_id=container_id)["id"]
+            except RuntimeError as e:
+                # Threads 偶爾回「Media Not Found」，但其實已經發出去了：先確認再決定要不要重試
+                if "4279009" not in str(e) and "Media Not Found" not in str(e):
+                    raise
+                time.sleep(15)
+                if text and (found := self.find_recent(text)):
+                    print(f"[threads] 發文 API 回錯誤，但貼文其實已發出：{found}")
+                    return found
+                if attempt == 2:
+                    raise
 
     def post_text(self, text: str, reply_to: str | None = None) -> str:
         assert text_length(text) <= MAX_CHARS, f"超過 {MAX_CHARS} 字：{text_length(text)}"
         params = {"media_type": "TEXT", "text": text}
         if reply_to:
             params["reply_to_id"] = reply_to
-        return self._publish(self._post("me/threads", **params)["id"])
+        return self._publish(self._post("me/threads", **params)["id"], None if reply_to else text)
 
     def post_image(self, text: str, image_url: str) -> str:
         assert text_length(text) <= MAX_CHARS
         container = self._post("me/threads", media_type="IMAGE", image_url=image_url, text=text)
-        return self._publish(container["id"])
+        return self._publish(container["id"], text)
 
     def post_carousel(self, text: str, image_urls: list[str]) -> str:
         assert text_length(text) <= MAX_CHARS
@@ -77,4 +101,4 @@ class ThreadsClient:
         for c in children:
             self._wait_ready(c)
         container = self._post("me/threads", media_type="CAROUSEL", children=",".join(children), text=text)
-        return self._publish(container["id"])
+        return self._publish(container["id"], text)
