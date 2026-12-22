@@ -13,11 +13,12 @@ import datetime
 import json
 import os
 import pathlib
+import re
 import sys
 
 from main import _wait_public
 from threads_api import MAX_CHARS, ThreadsClient, text_length
-from tw_pick import TwCard, TwReport, pick_products, validate
+from tw_pick import HASHTAG_JA, TwCard, TwReport, pick_products, validate
 from tw_render import TW_THEMES, render_images
 from tw_scrape import resolve_seven_image, scrape_all
 
@@ -46,15 +47,29 @@ def posted_before(exclude: str = "") -> set[str]:
 def build_post_text(rep: TwReport) -> str:
     groups = rep.by_store()
     d = datetime.date.fromisoformat(rep.date)
-    head = f"🇹🇼 台湾コンビニ 今週の注目グルメ（{d.month}/{d.day}）\n\n{rep.intro_ja}\n\n"
+    # 一文目は AI が書くフック、タイトルは二行目に
+    head = f"{rep.intro_ja}\n\n🇹🇼 台湾コンビニ 今週の注目グルメ（{d.month}/{d.day}）\n"
     see = "👉 スワイプして各コンビニのおすすめをチェック" if len(groups) > 1 else "👉 画像でおすすめをチェック"
-    tail = f"\n\n{see}\n#{rep.hashtag}"
+    ask = f"\n\n💬 {rep.question_ja.strip()}" if rep.question_ja.strip() else ""
+    tail = f"\n\n{see}{ask}\n#{HASHTAG_JA}"
     for n in (3, 2, 1):
         lines = [f"{STORE_LINE[s]}：{'、'.join(c.name_ja for c in cs[:n])}…" for s, cs in groups.items()]
         text = head + "\n".join(lines) + tail
         if text_length(text) <= MAX_CHARS:
             return text
     return (head + tail)[:MAX_CHARS]
+
+
+def build_reply(rep: TwReport, source: str) -> str:
+    """第一則回覆當成「迷你主文」：今週のイチオシ＋出典。
+    推薦文裡必須寫到某個入選商品名，否則只發出典。"""
+    pick = rep.reply_pick_ja.strip()
+    names = {n for c in rep.cards for n in (c.name_ja, re.sub(r"[（(][^）)]*[）)]", "", c.name_ja).strip()) if n}
+    if pick and any(n in pick for n in names):
+        text = f"⭐ 今週のイチオシ\n{pick}\n\n{source}"
+        if text_length(text) <= MAX_CHARS:
+            return text
+    return source
 
 
 def prepare() -> int:
@@ -83,7 +98,8 @@ def prepare() -> int:
             store=item.store, category=p.category, tag_ja=p.tag_ja, name_ja=p.name_ja, desc_ja=p.desc_ja,
             name_zh=item.name, price_twd=item.price, is_new=item.is_new, release=item.release, image_url=image,
         ))
-    rep = TwReport(date=today.isoformat(), intro_ja=sel.intro_ja, hashtag=sel.hashtag.lstrip("#"), cards=cards)
+    rep = TwReport(date=today.isoformat(), intro_ja=sel.intro_ja, question_ja=sel.question_ja,
+                   reply_pick_ja=sel.reply_pick_ja, hashtag=HASHTAG_JA, cards=cards)
 
     REPORTS.mkdir(parents=True, exist_ok=True)
     stem = REPORTS / today.isoformat()
@@ -117,12 +133,10 @@ def post() -> int:
     text = build_post_text(rep)
     parent = client.post_carousel(text, urls) if len(urls) >= 2 else client.post_image(text, urls[0])
     print(f"已發佈主貼文 {parent}（{len(urls)} 張圖）")
-    client.post_text(
-        "※出典：台湾セブン-イレブン、台湾ファミリーマート（全家）公式サイト。"
-        "価格は台湾ドル（税込）です。店舗や時期により取り扱いがない場合があります。",
-        reply_to=parent,
-    )
-    print("已發佈資料來源回覆。")
+    source = ("※出典：台湾セブン-イレブン、台湾ファミリーマート（全家）公式サイト。"
+              "価格は台湾ドル（税込）です。店舗や時期により取り扱いがない場合があります。")
+    client.post_text(build_reply(rep, source), reply_to=parent)
+    print("已發佈回覆（イチオシ＋出典）。")
     # 記錄「已發文」，之後挑選時會排除這些商品
     (REPORTS / f"{today.isoformat()}.posted").write_text(parent, encoding="utf-8")
     return 0

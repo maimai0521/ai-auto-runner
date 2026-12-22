@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from pick import run_claude
+from pick import run_claude, strict_schema
 from tw_scrape import Item, is_tea
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -35,9 +35,14 @@ class TwPick(BaseModel):
     desc_ja: str = Field(description="日文短介紹，35 字以內，說明是什麼味道、為什麼日本人會喜歡")
 
 
+HASHTAG_JA = "台湾コンビニ"   # 固定同一個主題標籤，讓系統認得帳號的領域
+
+
 class TwSelection(BaseModel):
-    intro_ja: str = Field(description="日文貼文開場白，60 字以內")
-    hashtag: str = Field(description="一個日文 Threads 主題標籤，不含 #，例如 台湾コンビニ")
+    intro_ja: str = Field(description="日文貼文第一句（鉤子），60 字以內，具體點出本週最大亮點，讓人停下來")
+    question_ja: str = Field(default="", description="主文最後的提問，40 字以內，點名本週兩款入選商品讓讀者二選一或分享經驗，例如「ルーローハンとタロイモ大福、食べるならどっち？」")
+    reply_pick_ja: str = Field(default="", description="自己的第一則回覆＝迷你主文，60〜120 字：挑一款最推薦的入選商品，寫具體理由（味道、台灣らしさ、食べ方），不看主文也看得懂，必須寫出該商品的 name_ja")
+    hashtag: str = Field(default=HASHTAG_JA, description="固定填「台湾コンビニ」")
     picks: list[TwPick] = Field(description="依超商分組排列（先 7-ELEVEN 再全家），每家 8 個")
 
 
@@ -58,6 +63,8 @@ class TwCard(BaseModel):
 class TwReport(BaseModel):
     date: str
     intro_ja: str
+    question_ja: str = ""
+    reply_pick_ja: str = ""
     hashtag: str
     cards: list[TwCard]
 
@@ -80,7 +87,7 @@ def pick_products(items: list[Item], today: str, posted: set[str]) -> TwSelectio
         f"之前已介紹過的商品已經排除。\n"
         + "\n".join(json.dumps(c, ensure_ascii=False) for c in candidates)
     )
-    out = run_claude(PROMPT_FILE.read_text(encoding="utf-8"), user, TwSelection.model_json_schema())
+    out = run_claude(PROMPT_FILE.read_text(encoding="utf-8"), user, strict_schema(TwSelection))
     return TwSelection.model_validate(out)
 
 

@@ -17,12 +17,13 @@ import datetime
 import json
 import os
 import pathlib
+import re
 import sys
 import time
 
 import requests
 
-from pick import Selection, pick_products, validate
+from pick import HASHTAG_ZH, Selection, pick_products, validate
 from render import THEMES, render_images
 from scrape import scrape_all
 from threads_api import MAX_CHARS, ThreadsClient, text_length
@@ -48,18 +49,32 @@ def ordered_groups(sel: Selection) -> dict:
 
 def build_post_text(sel: Selection, start: datetime.date, end: datetime.date) -> str:
     groups = ordered_groups(sel)
+    # 第一句放 AI 寫的鉤子（系統會預測讀者會不會停下來看），標題放第二行
     head = (
-        f"🇯🇵 日本超商 下週新品速報（{start:%m/%d}〜{end - datetime.timedelta(days=1):%m/%d}）\n\n"
         f"{sel.intro_zh}\n\n"
+        f"🇯🇵 日本超商 下週新品速報（{start:%m/%d}〜{end - datetime.timedelta(days=1):%m/%d}）\n"
     )
     see = "👉 往左滑看各家精選新品圖" if len(groups) > 1 else "👉 看圖了解精選新品"
-    tail = f"\n\n{see}\n#{sel.hashtag}"
+    ask = f"\n\n💬 {sel.question_zh.strip()}" if sel.question_zh.strip() else ""
+    tail = f"\n\n{see}{ask}\n#{HASHTAG_ZH}"
     for n in (3, 2, 1):
         lines = [f"{STORE_LINE[s]}：{'、'.join(p.name_zh for p in ps[:n])}…" for s, ps in groups.items()]
         text = head + "\n".join(lines) + tail
         if text_length(text) <= MAX_CHARS:
             return text
     return (head + tail)[:MAX_CHARS]
+
+
+def build_reply(sel: Selection, source: str) -> str:
+    """第一則回覆當成「迷你主文」：編輯推薦（有具體資訊、可被單獨推薦）＋資料來源。
+    推薦文裡必須寫到某個入選商品名，否則只發資料來源（避免 AI 寫到沒入選或不存在的商品）。"""
+    pick = sel.reply_pick_zh.strip()
+    names = {n for p in sel.picks for n in (p.name_zh, re.sub(r"[（(][^）)]*[）)]", "", p.name_zh).strip()) if n}
+    if pick and any(n in pick for n in names):
+        text = f"⭐ 本週編輯推薦\n{pick}\n\n{source}"
+        if text_length(text) <= MAX_CHARS:
+            return text
+    return source
 
 
 def prepare() -> int:
@@ -125,11 +140,9 @@ def post() -> int:
     text = build_post_text(sel, start, end)
     parent = client.post_carousel(text, urls) if len(urls) >= 2 else client.post_image(text, urls[0])
     print(f"已發佈主貼文 {parent}（{len(urls)} 張圖）")
-    client.post_text(
-        "※ 資料來源：各超商日本官方網站。價格為含稅價格，實際販售商品、價格及上市時間可能因地區與店舖而異。",
-        reply_to=parent,
-    )
-    print("已發佈資料來源回覆。")
+    source = "※ 資料來源：各超商日本官方網站。價格為含稅價格，實際販售商品、價格及上市時間可能因地區與店舖而異。"
+    client.post_text(build_reply(sel, source), reply_to=parent)
+    print("已發佈回覆（編輯推薦＋資料來源）。")
     return 0
 
 
