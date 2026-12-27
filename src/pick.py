@@ -163,12 +163,17 @@ def validate(sel: Selection, pages: list[Page], week_start: datetime.date, week_
         kept.append(p)
     sel.picks = kept
 
+    # 新品太少的超商（例如年末年初只有 1、2 款）整家略過，其他家照常發文
+    for store, items in sel.by_store().items():
+        if len(items) < MIN_PER_STORE:
+            print(f"[validate] {store} 只有 {len(items)} 款通過檢查（少於 {MIN_PER_STORE}），這週整家略過")
+            sel.picks = [p for p in sel.picks if p.store != store]
     groups = sel.by_store()
     if not groups:
-        problems.append("一個商品都沒有通過檢查")
+        problems.append("沒有任何一家超商有足夠的新品通過檢查")
     for store, items in groups.items():
-        if not (MIN_PER_STORE <= len(items) <= PER_STORE):
-            problems.append(f"{store} 通過檢查的有 {len(items)} 個（應為 {MIN_PER_STORE}〜{PER_STORE} 個）")
+        if len(items) > PER_STORE:
+            problems.append(f"{store} 挑了 {len(items)} 個（最多 {PER_STORE} 個）")
     missing = REQUIRED_CATEGORIES - {p.category for p in sel.picks}
     if missing:
         problems.append(f"缺少類別：{'、'.join(sorted(missing))}")
