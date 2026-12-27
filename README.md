@@ -20,7 +20,7 @@
 | `src/threads_api.py` | Threads 發文 |
 | `src/render.py` | 做「下週新品速報」圖片（版面、配色都在這裡） |
 | `src/main.py` | 串起整個流程、組合貼文 |
-| `.github/workflows/weekly-threads.yml` | 每週日 20:47（台灣時間）自動執行 |
+| `.github/workflows/weekly-threads.yml` | 每週日 20:47（台灣時間）準時發文（18:30 開始準備） |
 | `.github/workflows/weekly-threads-tw.yml` | 台灣版：每週三 20:00（日本時間）發文（18:30 開始準備） |
 | `prompts/tw_selection.md` | 台灣版的挑選規則與文風 |
 | `src/tw_*.py` | 台灣版的爬蟲、挑選、做圖、發文 |

@@ -126,6 +126,10 @@ def _wait_public(url: str, timeout: int = 180) -> None:
 def post() -> int:
     today = datetime.datetime.now(JST).date()
     start, end = target_week(today)
+    done = REPORTS / f"{start.isoformat()}.posted"
+    if done.exists():
+        print(f"{start} 這週已經發過了，略過（避免重複發文）。")
+        return 0
     sel = Selection.model_validate_json((REPORTS / f"{start.isoformat()}.json").read_text(encoding="utf-8"))
     groups = ordered_groups(sel)
     repo = os.environ.get("GITHUB_REPOSITORY", "maimai0521/ai-auto-runner")
@@ -143,6 +147,7 @@ def post() -> int:
     source = "※ 資料來源：各超商日本官方網站。價格為含稅價格，實際販售商品、價格及上市時間可能因地區與店舖而異。"
     client.post_text(build_reply(sel, source), reply_to=parent)
     print("已發佈回覆（編輯推薦＋資料來源）。")
+    done.write_text(parent, encoding="utf-8")
     return 0
 
 
